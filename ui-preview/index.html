@@ -89,7 +89,7 @@
   /* holder */
   #holder{
     position:absolute; left:0; right:0; top:24px; bottom:24px;
-    background:color-mix(in srgb, var(--holder-bg) 78%, transparent); /* ASCII field shows through */
+    background:color-mix(in srgb, var(--holder-bg) 88%, transparent); /* ASCII field faintly shows through */
   }
   .accent-line{ position:absolute; left:0; right:0; height:1px; background:var(--accent); z-index:5; }
   .accent-line.top{ top:-1px; } .accent-line.bottom{ bottom:-1px; }
@@ -133,7 +133,7 @@
   /* ============ SECTIONS ============ */
   .section{
     position:absolute; top:11px; bottom:11px; width:calc(50% - 19px);
-    background:color-mix(in srgb, var(--win-bg) 90%, transparent); /* ASCII faintly shows through */
+    background:color-mix(in srgb, var(--win-bg) 97%, transparent); /* ASCII barely shows through */
     border:1px solid var(--win-border);
     box-shadow:0 0 0 1px #000;
   }
@@ -953,9 +953,9 @@ function makeColorPickerRow(content, opts){
     const c = cells[i];
     const x = (i%cols)*CELL_W, y = ((i/cols)|0)*CELL_H;
     ctx.clearRect(x, y, CELL_W, CELL_H);
-    if(c.a===2)      ctx.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},.9)`;  // bright sparkle
-    else if(c.a===1) ctx.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},.32)`; // dim sparkle
-    else             ctx.fillStyle = `rgba(${base[0]},${base[1]},${base[2]},${(c.b*0.13).toFixed(3)})`;
+    if(c.a===2)      ctx.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},.5)`;  // bright sparkle
+    else if(c.a===1) ctx.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},.16)`; // dim sparkle
+    else             ctx.fillStyle = `rgba(${base[0]},${base[1]},${base[2]},${(c.b*0.06).toFixed(3)})`;
     ctx.fillText(c.ch, x, y+CELL_H-3);
   }
 
@@ -969,7 +969,7 @@ function makeColorPickerRow(content, opts){
       c.ch = CHARS[(Math.random()*CHARS.length)|0];
       c.b  = Math.random()*0.55+0.15;
       const r = Math.random();
-      c.a = r<0.012 ? 2 : r<0.05 ? 1 : 0;
+      c.a = r<0.006 ? 2 : r<0.028 ? 1 : 0;
       drawCell(i);
     }
   }, 110);

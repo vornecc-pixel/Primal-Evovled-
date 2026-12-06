@@ -804,6 +804,7 @@ function ui:_BuildAsciiBackground(holder)
         RichText = true,
         Text = "",
         TextColor3 = Color3.fromRGB(38, 38, 44),
+        TextTransparency = 0.55, -- subtle: background texture, not a feature
         TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Top,
         ClipsDescendants = true,
@@ -832,9 +833,9 @@ function ui:_BuildAsciiBackground(holder)
         if ticks % 30 == 0 then measure() end -- track window resizes
 
         local accent  = THEME.Accent
-        local dimHex  = hexOf(accent:Lerp(Color3.new(0, 0, 0), 0.55))
-        local glowHex = hexOf(accent)
-        label.TextColor3 = THEME.HolderBg:Lerp(THEME.TextOff, 0.22) -- follows theme, stays subtle
+        local dimHex  = hexOf(accent:Lerp(THEME.HolderBg, 0.72))
+        local glowHex = hexOf(accent:Lerp(THEME.HolderBg, 0.25))
+        label.TextColor3 = THEME.HolderBg:Lerp(THEME.TextOff, 0.10) -- barely above background
 
         local parts = table.create(cols * rows + rows)
         local n = 0
@@ -842,9 +843,9 @@ function ui:_BuildAsciiBackground(holder)
             for _ = 1, cols do
                 local ch = ASCII_CHARS[rng:NextInteger(1, #ASCII_CHARS)]
                 local roll = rng:NextNumber()
-                if roll < 0.012 then      -- bright accent sparkle
+                if roll < 0.006 then      -- rare bright accent sparkle
                     ch = '<font color="' .. glowHex .. '">' .. ch .. "</font>"
-                elseif roll < 0.05 then   -- dim accent sparkle
+                elseif roll < 0.028 then  -- dim accent sparkle
                     ch = '<font color="' .. dimHex .. '">' .. ch .. "</font>"
                 end
                 n += 1
@@ -1146,7 +1147,7 @@ function ui:Window(options)
         Parent = mainFrame,
         BorderSizePixel = 0,
         BackgroundColor3 = THEME.HolderBg,
-        BackgroundTransparency = 0.25, -- lets the ASCII field show through slightly
+        BackgroundTransparency = 0.12, -- slightly see-through, keeps the game from bleeding through too much
         Size = UDim2.new(1, 0, 1, -48),
         Position = UDim2.new(0, 0, 0, 24),
     })
@@ -1460,7 +1461,7 @@ function ui:Window(options)
                 Name = "Section_" .. name,
                 Parent = tab.content,
                 BackgroundColor3 = THEME.WindowBg,
-                BackgroundTransparency = 0.08, -- ASCII field faintly shows through
+                BackgroundTransparency = 0.03, -- ASCII field barely shows through
                 BorderMode = Enum.BorderMode.Inset,
                 Size = UDim2.new(0.5, -19, 1, -22),
                 Position = position,
