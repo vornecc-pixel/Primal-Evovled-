@@ -9,7 +9,7 @@
       - Config system: Save / Load / Delete / List / Autoload (file or in-memory fallback)
       - Keybind list widget, watermark (FPS / ping), feature search, tooltips
       - Menu toggle key, Unload
-      - Keybinds support keyboard AND mouse buttons (Mouse1/2/3/4/5 incl. side buttons)
+      - Keybinds support keyboard AND mouse buttons (Mouse1/2/3)
 ]]
 
 local UserInputService = game:GetService("UserInputService")
@@ -228,24 +228,11 @@ local NOTIF_COLORS = {
 
 local ACTIVE_GREEN = Color3.fromRGB(111, 184, 116) -- keybind list "on" color
 
--- mouse side buttons (MouseButton4/5) don't exist in vanilla Roblox's
--- Enum.UserInputType, so resolve them safely — binds work where supported
-local function safeEnumItem(enumType, name)
-    local ok, item = pcall(function() return enumType[name] end)
-    if ok then return item end
-    return nil
-end
-
-local MB4 = safeEnumItem(Enum.UserInputType, "MouseButton4") -- side button (back)
-local MB5 = safeEnumItem(Enum.UserInputType, "MouseButton5") -- side button (forward)
-
 local MOUSE_NAMES = {
     [Enum.UserInputType.MouseButton1] = "Mouse1",
     [Enum.UserInputType.MouseButton2] = "Mouse2",
     [Enum.UserInputType.MouseButton3] = "Mouse3",
 }
-if MB4 then MOUSE_NAMES[MB4] = "Mouse4" end
-if MB5 then MOUSE_NAMES[MB5] = "Mouse5" end
 
 --==================================================
 -- Helpers
@@ -572,7 +559,7 @@ function ui:Notify(options)
 end
 
 --==================================================
--- Keybind handler (keyboard + mouse incl. side buttons)
+-- Keybind handler (keyboard + mouse buttons)
 --==================================================
 local function createKeybindHandler(keybindButton, options)
     options = options or {}
@@ -702,10 +689,6 @@ local function createKeybindHandler(keybindButton, options)
                 setKey(Enum.UserInputType.MouseButton1)
             elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
                 setKey(Enum.UserInputType.MouseButton2)
-            elseif MB4 and input.UserInputType == MB4 then
-                setKey(MB4) -- side button (back)
-            elseif MB5 and input.UserInputType == MB5 then
-                setKey(MB5) -- side button (forward)
             end
             return
         end
