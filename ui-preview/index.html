@@ -39,16 +39,20 @@
   *{ margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-user-select:none; }
   html,body{ height:100%; }
   body{
-    background: radial-gradient(1200px 800px at 50% 30%, #2c3742 0%, #1b2229 55%, #141a20 100%);
+    background: radial-gradient(1200px 800px at 50% 30%, #232b34 0%, #151a20 55%, #0d1116 100%);
     overflow:hidden;
     font-family:var(--font);
   }
+
+  /* animated ASCII background canvas */
+  #bg-fx{ position:fixed; inset:0; z-index:0; pointer-events:none; }
 
   /* ============ WINDOW ============ */
   #ui-window{
     position:absolute; left:50%; top:50%;
     width:832px; height:475px;
     transform:translate(-50%,-50%);
+    z-index:10;
     background:var(--win-bg);
     border:1px solid var(--win-border);
     box-shadow:0 0 0 1px #000, 0 20px 60px rgba(0,0,0,.55);
@@ -349,6 +353,8 @@
 </style>
 </head>
 <body>
+
+<canvas id="bg-fx"></canvas>
 
 <!-- ================= MAIN WINDOW ================= -->
 <div id="ui-window">
@@ -906,6 +912,68 @@ function makeColorPickerRow(content, opts){
   return cp;
 }
 
+/* ---------------- animated ASCII background ---------------- */
+(function(){
+  const canvas = $('#bg-fx');
+  const ctx = canvas.getContext('2d');
+  const CHARS = '0123456789%*#:;+=/-.';
+  const CELL_W = 13, CELL_H = 15;
+  let cols=0, rows=0, cells=[], visible=true;
+  let accent = [91,134,198];
+
+  // accent follows the active theme preset
+  setInterval(()=>{
+    const m = getComputedStyle(document.documentElement).getPropertyValue('--accent').match(/\d+/g);
+    if(m) accent = m.map(Number);
+  }, 800);
+
+  function resize(){
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    cols = Math.ceil(innerWidth/CELL_W)+1;
+    rows = Math.ceil(innerHeight/CELL_H)+1;
+    cells = new Array(cols*rows);
+    for(let i=0;i<cells.length;i++){
+      cells[i] = { ch:CHARS[(Math.random()*CHARS.length)|0], b:Math.random()*0.55+0.15, a:0 };
+    }
+    ctx.font = '13px "Roboto Mono", monospace';
+    ctx.textBaseline = 'alphabetic';
+    for(let i=0;i<cells.length;i++) drawCell(i);
+  }
+
+  function drawCell(i){
+    const c = cells[i];
+    const x = (i%cols)*CELL_W, y = ((i/cols)|0)*CELL_H;
+    ctx.clearRect(x, y, CELL_W, CELL_H);
+    if(c.a===2)      ctx.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},.9)`;  // bright sparkle
+    else if(c.a===1) ctx.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},.32)`; // dim sparkle
+    else             ctx.fillStyle = `rgba(200,205,215,${(c.b*0.13).toFixed(3)})`;       // base gray
+    ctx.fillText(c.ch, x, y+CELL_H-3);
+  }
+
+  // twinkle: mutate ~5% of cells per tick (~9 fps)
+  setInterval(()=>{
+    if(!visible) return;
+    const n = Math.max(40, (cells.length*0.05)|0);
+    for(let k=0;k<n;k++){
+      const i = (Math.random()*cells.length)|0;
+      const c = cells[i];
+      c.ch = CHARS[(Math.random()*CHARS.length)|0];
+      c.b  = Math.random()*0.55+0.15;
+      const r = Math.random();
+      c.a = r<0.012 ? 2 : r<0.05 ? 1 : 0;
+      drawCell(i);
+    }
+  }, 110);
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.__asciiBg = {
+    set(v){ visible=v; canvas.style.display = v?'block':'none'; }
+  };
+})();
+
 /* ============================================================
    BUILD THE DEMO WINDOW  (mirrors PrimalUI.lua demo)
    ============================================================ */
@@ -1048,6 +1116,9 @@ makeTab('Settings', tab=>{
     onchange:v=>$('#kb-list').classList.toggle('hidden', !v)});
   makeToggle(menu, {title:'Watermark', flag:'ShowWatermark', notify:false, default:true,
     onchange:v=>$('#watermark').classList.toggle('hidden', !v)});
+
+  makeToggle(menu, {title:'Animated Background', flag:'AsciiBackground', notify:false, default:true,
+    onchange:v=>window.__asciiBg.set(v)});
 
   makeToggle(menu, {title:'UI Animations', flag:'UIAnimations', notify:false, default:true,
     onchange:v=>state.anim.enabled=v});

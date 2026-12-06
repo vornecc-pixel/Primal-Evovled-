@@ -780,6 +780,86 @@ function ui:ClearAutoload()
 end
 
 --==================================================
+-- Animated ASCII background (matrix-style characters w/ accent sparkles)
+--==================================================
+local ASCII_CHARS = { "0","1","2","3","4","5","6","7","8","9","%","*","#",":",";","+","=","/","-","." }
+ui.AsciiBgEnabled = true
+
+local function hexOf(c)
+    return string.format("#%02X%02X%02X",
+        math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+end
+
+function ui:_BuildAsciiBackground(screenGui)
+    local label = create("TextLabel", {
+        Name = "AsciiBackground",
+        Parent = screenGui,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0),
+        FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json"), -- must stay monospace
+        TextSize = 14,
+        RichText = true,
+        Text = "",
+        TextColor3 = Color3.fromRGB(38, 38, 44),
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        ZIndex = 0,
+    })
+    TEXT_OBJECTS[label] = nil -- exempt from ui:SetFont (grid alignment needs monospace)
+
+    self.AsciiBgLabel = label
+
+    local rng = Random.new()
+    local cols, rows = 100, 50
+    local function measure()
+        local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1920, 1080)
+        cols = math.clamp(math.floor(vp.X / 8.5), 40, 130)
+        rows = math.clamp(math.floor(vp.Y / 15), 20, 70)
+    end
+    measure()
+
+    local elapsed, ticks = 0, 0
+    self:Connect(RunService.Heartbeat, function(dt)
+        if not self.AsciiBgEnabled or not label.Visible then return end
+        elapsed += dt
+        if elapsed < 1/7 then return end -- ~7 updates/sec
+        elapsed = 0
+        ticks += 1
+        if ticks % 30 == 0 then measure() end -- track viewport changes
+
+        local accent  = THEME.Accent
+        local dimHex  = hexOf(accent:Lerp(Color3.new(0, 0, 0), 0.55))
+        local glowHex = hexOf(accent)
+
+        local parts = table.create(cols * rows + rows)
+        local n = 0
+        for _ = 1, rows do
+            for _ = 1, cols do
+                local ch = ASCII_CHARS[rng:NextInteger(1, #ASCII_CHARS)]
+                local roll = rng:NextNumber()
+                if roll < 0.012 then      -- bright accent sparkle
+                    ch = '<font color="' .. glowHex .. '">' .. ch .. "</font>"
+                elseif roll < 0.05 then   -- dim accent sparkle
+                    ch = '<font color="' .. dimHex .. '">' .. ch .. "</font>"
+                end
+                n += 1
+                parts[n] = ch
+            end
+            n += 1
+            parts[n] = "\n"
+        end
+        label.Text = table.concat(parts)
+    end)
+end
+
+function ui:SetAsciiBackground(state)
+    self.AsciiBgEnabled = state
+    if self.AsciiBgLabel then
+        self.AsciiBgLabel.Visible = state
+    end
+end
+
+--==================================================
 -- Keybind list widget
 --==================================================
 function ui:_BuildKeybindList(screenGui)
@@ -1019,6 +1099,9 @@ function ui:Window(options)
     table.insert(ui.Guis, screenGui)
     window.screenGui = screenGui
 
+    -- animated ASCII background (behind everything)
+    ui:_BuildAsciiBackground(screenGui)
+
     --------------------------------------------------
     -- Notification holder (bottom-right stack)
     --------------------------------------------------
@@ -1231,6 +1314,9 @@ function ui:Window(options)
     function window:SetVisible(state)
         window.visible = state
         mainFrame.Visible = state
+        if ui.AsciiBgLabel then
+            ui.AsciiBgLabel.Visible = state and ui.AsciiBgEnabled
+        end
         if state then ui:AnimateIn(mainFrame) end
     end
 
@@ -2426,6 +2512,9 @@ menuSec:Toggle({ title = "Keybind List", default = true, notify = false, flag = 
 
 menuSec:Toggle({ title = "Watermark", default = true, notify = false, flag = "ShowWatermark",
     callback = function(state) ui:SetWatermarkVisible(state) end })
+
+menuSec:Toggle({ title = "Animated Background", default = true, notify = false, flag = "AsciiBackground",
+    callback = function(state) ui:SetAsciiBackground(state) end })
 
 menuSec:Toggle({ title = "UI Animations", default = true, notify = false, flag = "UIAnimations",
     callback = function(state) ui.Animations.Enabled = state end })
