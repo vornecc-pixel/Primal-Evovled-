@@ -44,8 +44,8 @@
     font-family:var(--font);
   }
 
-  /* animated ASCII background canvas */
-  #bg-fx{ position:fixed; inset:0; z-index:0; pointer-events:none; }
+  /* animated ASCII background canvas (inside the window only) */
+  #bg-fx{ position:absolute; inset:0; z-index:0; pointer-events:none; }
 
   /* ============ WINDOW ============ */
   #ui-window{
@@ -87,7 +87,10 @@
   #search-box::placeholder{ color:var(--txt-off); }
 
   /* holder */
-  #holder{ position:absolute; left:0; right:0; top:24px; bottom:24px; background:var(--holder-bg); }
+  #holder{
+    position:absolute; left:0; right:0; top:24px; bottom:24px;
+    background:color-mix(in srgb, var(--holder-bg) 78%, transparent); /* ASCII field shows through */
+  }
   .accent-line{ position:absolute; left:0; right:0; height:1px; background:var(--accent); z-index:5; }
   .accent-line.top{ top:-1px; } .accent-line.bottom{ bottom:-1px; }
 
@@ -110,7 +113,7 @@
   #resize-handle{ position:absolute; right:0; bottom:0; width:25px; height:25px; cursor:nwse-resize; z-index:60; }
 
   /* ============ TABS ============ */
-  .tab-content{ position:absolute; inset:0; display:none; }
+  .tab-content{ position:absolute; inset:0; display:none; z-index:1; }
   .tab-content.active{ display:block; }
 
   /* ============ ANIMATIONS (5 optional styles) ============ */
@@ -130,7 +133,8 @@
   /* ============ SECTIONS ============ */
   .section{
     position:absolute; top:11px; bottom:11px; width:calc(50% - 19px);
-    background:var(--win-bg); border:1px solid var(--win-border);
+    background:color-mix(in srgb, var(--win-bg) 90%, transparent); /* ASCII faintly shows through */
+    border:1px solid var(--win-border);
     box-shadow:0 0 0 1px #000;
   }
   .section.left{ left:12px; } .section.right{ left:calc(50% + 7px); }
@@ -354,8 +358,6 @@
 </head>
 <body>
 
-<canvas id="bg-fx"></canvas>
-
 <!-- ================= MAIN WINDOW ================= -->
 <div id="ui-window">
   <div id="tabs-bar"></div>
@@ -363,6 +365,7 @@
 
   <div id="holder">
     <div class="accent-line top"></div>
+    <canvas id="bg-fx"></canvas>
     <div id="tab-pages"></div>
     <div id="search-results"></div>
     <div class="accent-line bottom"></div>
@@ -915,28 +918,33 @@ function makeColorPickerRow(content, opts){
 /* ---------------- animated ASCII background ---------------- */
 (function(){
   const canvas = $('#bg-fx');
+  const holder = $('#holder');
   const ctx = canvas.getContext('2d');
   const CHARS = '0123456789%*#:;+=/-.';
-  const CELL_W = 13, CELL_H = 15;
+  const CELL_W = 12, CELL_H = 14;
   let cols=0, rows=0, cells=[], visible=true;
   let accent = [91,134,198];
+  let base = [200,200,200];
 
-  // accent follows the active theme preset
+  // colors follow the active theme preset
   setInterval(()=>{
-    const m = getComputedStyle(document.documentElement).getPropertyValue('--accent').match(/\d+/g);
-    if(m) accent = m.map(Number);
+    const cs = getComputedStyle(document.documentElement);
+    const a = cs.getPropertyValue('--accent').match(/\d+/g);
+    if(a) accent = a.map(Number);
+    const t = cs.getPropertyValue('--txt-off').match(/\d+/g);
+    if(t) base = t.map(Number);
   }, 800);
 
   function resize(){
-    canvas.width = innerWidth;
-    canvas.height = innerHeight;
-    cols = Math.ceil(innerWidth/CELL_W)+1;
-    rows = Math.ceil(innerHeight/CELL_H)+1;
+    canvas.width  = holder.clientWidth;
+    canvas.height = holder.clientHeight;
+    cols = Math.ceil(canvas.width/CELL_W)+1;
+    rows = Math.ceil(canvas.height/CELL_H)+1;
     cells = new Array(cols*rows);
     for(let i=0;i<cells.length;i++){
       cells[i] = { ch:CHARS[(Math.random()*CHARS.length)|0], b:Math.random()*0.55+0.15, a:0 };
     }
-    ctx.font = '13px "Roboto Mono", monospace';
+    ctx.font = '12px "Roboto Mono", monospace';
     ctx.textBaseline = 'alphabetic';
     for(let i=0;i<cells.length;i++) drawCell(i);
   }
@@ -947,14 +955,14 @@ function makeColorPickerRow(content, opts){
     ctx.clearRect(x, y, CELL_W, CELL_H);
     if(c.a===2)      ctx.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},.9)`;  // bright sparkle
     else if(c.a===1) ctx.fillStyle = `rgba(${accent[0]},${accent[1]},${accent[2]},.32)`; // dim sparkle
-    else             ctx.fillStyle = `rgba(200,205,215,${(c.b*0.13).toFixed(3)})`;       // base gray
+    else             ctx.fillStyle = `rgba(${base[0]},${base[1]},${base[2]},${(c.b*0.13).toFixed(3)})`;
     ctx.fillText(c.ch, x, y+CELL_H-3);
   }
 
-  // twinkle: mutate ~5% of cells per tick (~9 fps)
+  // twinkle: mutate ~6% of cells per tick (~9 fps)
   setInterval(()=>{
     if(!visible) return;
-    const n = Math.max(40, (cells.length*0.05)|0);
+    const n = Math.max(20, (cells.length*0.06)|0);
     for(let k=0;k<n;k++){
       const i = (Math.random()*cells.length)|0;
       const c = cells[i];
@@ -966,7 +974,7 @@ function makeColorPickerRow(content, opts){
     }
   }, 110);
 
-  window.addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(holder); // tracks window resize + viewport resize
   resize();
 
   window.__asciiBg = {

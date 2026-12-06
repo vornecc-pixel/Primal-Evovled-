@@ -228,13 +228,24 @@ local NOTIF_COLORS = {
 
 local ACTIVE_GREEN = Color3.fromRGB(111, 184, 116) -- keybind list "on" color
 
+-- mouse side buttons (MouseButton4/5) don't exist in vanilla Roblox's
+-- Enum.UserInputType, so resolve them safely — binds work where supported
+local function safeEnumItem(enumType, name)
+    local ok, item = pcall(function() return enumType[name] end)
+    if ok then return item end
+    return nil
+end
+
+local MB4 = safeEnumItem(Enum.UserInputType, "MouseButton4") -- side button (back)
+local MB5 = safeEnumItem(Enum.UserInputType, "MouseButton5") -- side button (forward)
+
 local MOUSE_NAMES = {
     [Enum.UserInputType.MouseButton1] = "Mouse1",
     [Enum.UserInputType.MouseButton2] = "Mouse2",
     [Enum.UserInputType.MouseButton3] = "Mouse3",
-    [Enum.UserInputType.MouseButton4] = "Mouse4", -- side button (back)
-    [Enum.UserInputType.MouseButton5] = "Mouse5", -- side button (forward)
 }
+if MB4 then MOUSE_NAMES[MB4] = "Mouse4" end
+if MB5 then MOUSE_NAMES[MB5] = "Mouse5" end
 
 --==================================================
 -- Helpers
@@ -691,10 +702,10 @@ local function createKeybindHandler(keybindButton, options)
                 setKey(Enum.UserInputType.MouseButton1)
             elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
                 setKey(Enum.UserInputType.MouseButton2)
-            elseif input.UserInputType == Enum.UserInputType.MouseButton4 then
-                setKey(Enum.UserInputType.MouseButton4) -- side button (back)
-            elseif input.UserInputType == Enum.UserInputType.MouseButton5 then
-                setKey(Enum.UserInputType.MouseButton5) -- side button (forward)
+            elseif MB4 and input.UserInputType == MB4 then
+                setKey(MB4) -- side button (back)
+            elseif MB5 and input.UserInputType == MB5 then
+                setKey(MB5) -- side button (forward)
             end
             return
         end
@@ -790,31 +801,33 @@ local function hexOf(c)
         math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 end
 
-function ui:_BuildAsciiBackground(screenGui)
+function ui:_BuildAsciiBackground(holder)
+    -- lives INSIDE the window only, behind all sections
     local label = create("TextLabel", {
         Name = "AsciiBackground",
-        Parent = screenGui,
+        Parent = holder,
         BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 1, 0),
         FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json"), -- must stay monospace
-        TextSize = 14,
+        TextSize = 13,
         RichText = true,
         Text = "",
         TextColor3 = Color3.fromRGB(38, 38, 44),
         TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Top,
-        ZIndex = 0,
+        ClipsDescendants = true,
+        ZIndex = 1,
     })
     TEXT_OBJECTS[label] = nil -- exempt from ui:SetFont (grid alignment needs monospace)
 
     self.AsciiBgLabel = label
 
     local rng = Random.new()
-    local cols, rows = 100, 50
+    local cols, rows = 90, 26
     local function measure()
-        local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1920, 1080)
-        cols = math.clamp(math.floor(vp.X / 8.5), 40, 130)
-        rows = math.clamp(math.floor(vp.Y / 15), 20, 70)
+        local size = label.AbsoluteSize
+        cols = math.clamp(math.floor(size.X / 7.5), 20, 120)
+        rows = math.clamp(math.floor(size.Y / 14), 10, 60)
     end
     measure()
 
@@ -825,11 +838,12 @@ function ui:_BuildAsciiBackground(screenGui)
         if elapsed < 1/7 then return end -- ~7 updates/sec
         elapsed = 0
         ticks += 1
-        if ticks % 30 == 0 then measure() end -- track viewport changes
+        if ticks % 30 == 0 then measure() end -- track window resizes
 
         local accent  = THEME.Accent
         local dimHex  = hexOf(accent:Lerp(Color3.new(0, 0, 0), 0.55))
         local glowHex = hexOf(accent)
+        label.TextColor3 = THEME.HolderBg:Lerp(THEME.TextOff, 0.22) -- follows theme, stays subtle
 
         local parts = table.create(cols * rows + rows)
         local n = 0
@@ -1099,9 +1113,6 @@ function ui:Window(options)
     table.insert(ui.Guis, screenGui)
     window.screenGui = screenGui
 
-    -- animated ASCII background (behind everything)
-    ui:_BuildAsciiBackground(screenGui)
-
     --------------------------------------------------
     -- Notification holder (bottom-right stack)
     --------------------------------------------------
@@ -1144,13 +1155,17 @@ function ui:Window(options)
         Parent = mainFrame,
         BorderSizePixel = 0,
         BackgroundColor3 = THEME.HolderBg,
+        BackgroundTransparency = 0.25, -- lets the ASCII field show through slightly
         Size = UDim2.new(1, 0, 1, -48),
         Position = UDim2.new(0, 0, 0, 24),
     })
     create("Frame", { Name = "TopAccentLine", Parent = holder, BorderSizePixel = 0,
-        BackgroundColor3 = THEME.Accent, Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0, -1) })
+        BackgroundColor3 = THEME.Accent, Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0, -1), ZIndex = 3 })
     create("Frame", { Name = "BottomAccentLine", Parent = holder, BorderSizePixel = 0,
-        BackgroundColor3 = THEME.Accent, Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, 0) })
+        BackgroundColor3 = THEME.Accent, Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, 0), ZIndex = 3 })
+
+    -- animated ASCII background (inside the window only, behind all content)
+    ui:_BuildAsciiBackground(holder)
 
     -- Tabs container
     local tabsContainer = create("Frame", {
@@ -1313,10 +1328,7 @@ function ui:Window(options)
 
     function window:SetVisible(state)
         window.visible = state
-        mainFrame.Visible = state
-        if ui.AsciiBgLabel then
-            ui.AsciiBgLabel.Visible = state and ui.AsciiBgEnabled
-        end
+        mainFrame.Visible = state -- ASCII bg is a child, hides with the window
         if state then ui:AnimateIn(mainFrame) end
     end
 
@@ -1426,6 +1438,7 @@ function ui:Window(options)
             Size = UDim2.new(1, 0, 1, 0),
             Visible = false,
             GroupTransparency = 0,
+            ZIndex = 2, -- above the ASCII background
         })
 
         tabButton.MouseButton1Click:Connect(function() switchTab(tab) end)
@@ -1456,6 +1469,7 @@ function ui:Window(options)
                 Name = "Section_" .. name,
                 Parent = tab.content,
                 BackgroundColor3 = THEME.WindowBg,
+                BackgroundTransparency = 0.08, -- ASCII field faintly shows through
                 BorderMode = Enum.BorderMode.Inset,
                 Size = UDim2.new(0.5, -19, 1, -22),
                 Position = position,
