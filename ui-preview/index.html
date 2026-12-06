@@ -12,7 +12,14 @@
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Electrolize&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Electrolize&family=Inconsolata&family=Kalam&family=Michroma&family=Nunito&family=Oswald&family=Roboto+Mono&family=Sarpanch&family=Source+Sans+Pro&family=Titillium+Web&family=Ubuntu&display=swap" rel="stylesheet">
+<style>
+  /* custom fonts hosted in the repo (same files the Lua library downloads) */
+  @font-face{ font-family:'Hack'; src:url('fonts/Hack-Regular.ttf'); font-weight:400; }
+  @font-face{ font-family:'Hack'; src:url('fonts/Hack-Bold.ttf'); font-weight:700; }
+  @font-face{ font-family:'DejaVu Mono'; src:url('fonts/DejaVuSansMono.ttf'); font-weight:400; }
+  @font-face{ font-family:'DejaVu Mono'; src:url('fonts/DejaVuSansMono-Bold.ttf'); font-weight:700; }
+</style>
 <style>
   :root{
     --win-bg: rgb(21,21,21);
@@ -1046,6 +1053,28 @@ makeTab('Settings', tab=>{
     onchange:v=>state.anim.enabled=v});
   makeDropdown(menu, {title:'Animation Style', options:['Fade','Slide','Scale','Bounce','Slide Left'],
     def:'Fade', flag:'AnimationStyle', onchange:v=>state.anim.style=v});
+
+  // font picker — built-in Roblox families (web stand-ins) + repo-hosted custom fonts
+  const FONT_LIST = [
+    ['Zekton',        "'Electrolize', sans-serif"], // closest web stand-in for Zekton
+    ['Michroma',      "'Michroma', sans-serif"],
+    ['Sarpanch',      "'Sarpanch', sans-serif"],
+    ['Oswald',        "'Oswald', sans-serif"],
+    ['Ubuntu',        "'Ubuntu', sans-serif"],
+    ['Nunito',        "'Nunito', sans-serif"],
+    ['Roboto Mono',   "'Roboto Mono', monospace"],
+    ['Source Sans',   "'Source Sans Pro', sans-serif"],
+    ['Titillium Web', "'Titillium Web', sans-serif"],
+    ['Kalam',         "'Kalam', cursive"],
+    ['Inconsolata',   "'Inconsolata', monospace"],
+    ['Hack',          "'Hack', monospace"],          // custom (repo fonts/)
+    ['DejaVu Mono',   "'DejaVu Mono', monospace"],   // custom (repo fonts/)
+  ];
+  makeDropdown(menu, {title:'UI Font', options:FONT_LIST.map(f=>f[0]), def:'Zekton', flag:'UIFont',
+    onchange:name=>{
+      const f = FONT_LIST.find(x=>x[0]===name);
+      if(f) document.documentElement.style.setProperty('--font', f[1]);
+    }});
 
   makeButton(menu, {title:'Unload Menu', onclick:()=>{
     $('#ui-window').classList.add('menu-hidden');

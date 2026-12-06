@@ -45,7 +45,108 @@ local THEME = {
     TextOff       = Color3.fromRGB(200, 200, 200),
 }
 
-local FONT = Font.new("rbxasset://fonts/families/Zekton.json")
+--==================================================
+-- Font system: built-in families + downloadable custom fonts.
+-- Every text element created via create() is auto-registered,
+-- so ui:SetFont() reskins the whole UI live — including
+-- anything added to the library later.
+--==================================================
+local FONT_REGISTRY = {
+    -- built-in Roblox families (no download required)
+    { Name = "Zekton",        Id = "rbxasset://fonts/families/Zekton.json" },
+    { Name = "Michroma",      Id = "rbxasset://fonts/families/Michroma.json" },
+    { Name = "Sarpanch",      Id = "rbxasset://fonts/families/Sarpanch.json" },
+    { Name = "Oswald",        Id = "rbxasset://fonts/families/Oswald.json" },
+    { Name = "Ubuntu",        Id = "rbxasset://fonts/families/Ubuntu.json" },
+    { Name = "Nunito",        Id = "rbxasset://fonts/families/Nunito.json" },
+    { Name = "Roboto Mono",   Id = "rbxasset://fonts/families/RobotoMono.json" },
+    { Name = "Source Sans",   Id = "rbxasset://fonts/families/SourceSansPro.json" },
+    { Name = "Titillium Web", Id = "rbxasset://fonts/families/TitilliumWeb.json" },
+    { Name = "Kalam",         Id = "rbxasset://fonts/families/Kalam.json" },
+    { Name = "Inconsolata",   Id = "rbxasset://fonts/families/Inconsolata.json" },
+}
+
+local FONT         = Font.new(FONT_REGISTRY[1].Id) -- current font (mutable, see ui:SetFont)
+local FONT_CACHE   = {}                            -- name -> Font object
+local TEXT_OBJECTS = setmetatable({}, { __mode = "k" }) -- weak: dead guis clean themselves up
+
+function ui:ListFonts()
+    local names = {}
+    for _, entry in ipairs(FONT_REGISTRY) do
+        table.insert(names, entry.Name)
+    end
+    return names
+end
+
+function ui:SetFont(name)
+    for _, entry in ipairs(FONT_REGISTRY) do
+        if entry.Name == name then
+            local font = FONT_CACHE[name]
+            if not font then
+                if not entry.Id then return false end -- custom font that failed to load
+                local ok, result = pcall(Font.new, entry.Id)
+                if not ok then
+                    self:Notify({ Title = "Fonts", Text = "Font unavailable: " .. name, Type = "error" })
+                    return false
+                end
+                font = result
+                FONT_CACHE[name] = font
+            end
+            FONT = font -- future elements pick this up
+            for obj in pairs(TEXT_OBJECTS) do -- existing elements reskin live
+                pcall(function() obj.FontFace = font end)
+            end
+            return true
+        end
+    end
+    return false
+end
+
+-- Register a downloadable custom font (TTF). Needs getcustomasset + writefile.
+-- regularUrl is required, boldUrl is optional (falls back to regular).
+function ui:RegisterFont(name, regularUrl, boldUrl)
+    if typeof(getcustomasset) ~= "function" or typeof(writefile) ~= "function" then
+        self:Notify({ Title = "Fonts", Text = "Custom fonts need getcustomasset + writefile", Type = "warning" })
+        return false
+    end
+
+    local ok = pcall(function()
+        local folder = "overtonight.ovx/Fonts"
+        if typeof(makefolder) == "function" and (typeof(isfolder) ~= "function" or not isfolder(folder)) then
+            makefolder(folder)
+        end
+
+        local function ensureFile(fileName, url)
+            local path = folder .. "/" .. fileName
+            if typeof(isfile) ~= "function" or not isfile(path) then
+                writefile(path, game:HttpGet(url))
+            end
+            return getcustomasset(path)
+        end
+
+        local regularAsset = ensureFile(name .. "-Regular.ttf", regularUrl)
+        local boldAsset    = boldUrl and ensureFile(name .. "-Bold.ttf", boldUrl) or regularAsset
+
+        local familyPath = folder .. "/" .. name .. ".json"
+        writefile(familyPath, HttpService:JSONEncode({
+            name = name,
+            faces = {
+                { name = "Regular", weight = 400, style = "normal", assetId = regularAsset },
+                { name = "Bold",    weight = 700, style = "normal", assetId = boldAsset },
+            },
+        }))
+
+        FONT_CACHE[name] = Font.new(getcustomasset(familyPath))
+        table.insert(FONT_REGISTRY, { Name = name, Custom = true })
+    end)
+
+    if not ok then
+        self:Notify({ Title = "Fonts", Text = "Failed to load font '" .. name .. "'", Type = "error" })
+        return false
+    end
+    if self.FontsChanged then self.FontsChanged() end
+    return true
+end
 
 local NOTIF_COLORS = {
     info    = THEME.Accent,
@@ -69,6 +170,11 @@ local MOUSE_NAMES = {
 --==================================================
 local function create(class, props)
     local instance = Instance.new(class)
+    -- auto-register text elements so ui:SetFont() covers everything,
+    -- including elements added to the library in the future
+    if class == "TextLabel" or class == "TextButton" or class == "TextBox" then
+        TEXT_OBJECTS[instance] = true
+    end
     for prop, value in pairs(props) do
         instance[prop] = value
     end
@@ -2204,6 +2310,20 @@ menuSec:Toggle({ title = "UI Animations", default = true, notify = false, flag =
 menuSec:Dropdown({ title = "Animation Style", options = { "Fade", "Slide", "Scale", "Bounce", "Slide Left" },
     default = "Fade", flag = "AnimationStyle",
     callback = function(option) ui.Animations.Style = option end })
+
+-- Font picker (built-ins + any custom fonts registered below)
+local fontDropdown = menuSec:Dropdown({ title = "UI Font", options = ui:ListFonts(), default = "Zekton",
+    flag = "UIFont",
+    callback = function(name) ui:SetFont(name) end })
+
+ui.FontsChanged = function()
+    fontDropdown:RefreshOptions(ui:ListFonts())
+end
+
+-- Custom fonts hosted in the repo (downloaded once, cached under overtonight.ovx/Fonts)
+local FONT_BASE = "https://raw.githubusercontent.com/vornecc-pixel/Primal-Evovled-/arena/da1f921e-primal-evovled/fonts"
+ui:RegisterFont("Hack",        FONT_BASE .. "/Hack-Regular.ttf",          FONT_BASE .. "/Hack-Bold.ttf")
+ui:RegisterFont("DejaVu Mono", FONT_BASE .. "/DejaVuSansMono.ttf",        FONT_BASE .. "/DejaVuSansMono-Bold.ttf")
 
 menuSec:Button({ title = "Unload Menu", callback = function() ui:Unload() end })
 
