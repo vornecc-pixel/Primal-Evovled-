@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>overtonight.ovx — UI Preview</title>
+<!--
+  Interactive HTML preview of PrimalUI.lua v1.5.0
+  Mirrors the demo window: 832x475, Combat / Visuals / Misc / Settings tabs,
+  notifications, configs (localStorage), keybind list, watermark, search,
+  tab shortcuts (Ctrl+1-4), menu toggle (Insert), mouse side-button binds.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Electrolize&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --win-bg: rgb(21,21,21);
+    --win-border: rgb(29,29,29);
+    --holder-bg: rgb(14,14,14);
+    --accent: rgb(91,134,198);
+    --el-bg: rgb(19,19,19);
+    --el-border: rgb(30,30,30);
+    --toggle-bg: rgb(18,18,18);
+    --txt-on: rgb(255,255,255);
+    --txt-off: rgb(200,200,200);
+    --ok: rgb(111,184,116);
+    --warn: rgb(214,178,92);
+    --err: rgb(205,92,92);
+    --font: 'Electrolize', 'Segoe UI', sans-serif;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-user-select:none; }
+  html,body{ height:100%; }
+  body{
+    background: radial-gradient(1200px 800px at 50% 30%, #2c3742 0%, #1b2229 55%, #141a20 100%);
+    overflow:hidden;
+    font-family:var(--font);
+  }
+
+  /* ============ WINDOW ============ */
+  #ui-window{
+    position:absolute; left:50%; top:50%;
+    width:832px; height:475px;
+    transform:translate(-50%,-50%);
+    background:var(--win-bg);
+    border:1px solid var(--win-border);
+    box-shadow:0 0 0 1px #000, 0 20px 60px rgba(0,0,0,.55);
+    font-size:12px; color:var(--txt-on);
+    transition:opacity .15s ease, scale .15s ease;
+  }
+  #ui-window.menu-hidden{
+    opacity:0; pointer-events:none; scale:.985;
+  }
+
+  /* top tabs bar */
+  #tabs-bar{
+    position:absolute; left:0; top:0; right:190px; height:24px;
+    display:flex; align-items:flex-end;
+    padding-left:5px; padding-bottom:3px; gap:9px;
+  }
+  .tab-btn{
+    color:var(--txt-off); cursor:pointer;
+    font-size:12px; line-height:14px; letter-spacing:.4px;
+    background:none; border:none; font-family:var(--font); padding:0;
+    transition:color .15s ease;
+  }
+  .tab-btn:hover{ color:#e4e4e4; }
+  .tab-btn.active{ color:var(--txt-on); }
+
+  #search-box{
+    position:absolute; right:8px; top:4px; width:170px; height:16px;
+    background:var(--el-bg); border:1px solid var(--el-border);
+    color:var(--txt-on); font-family:var(--font); font-size:12px; letter-spacing:.4px;
+    padding:0 5px; outline:none; line-height:14px;
+  }
+  #search-box::placeholder{ color:var(--txt-off); }
+
+  /* holder */
+  #holder{ position:absolute; left:0; right:0; top:24px; bottom:24px; background:var(--holder-bg); }
+  .accent-line{ position:absolute; left:0; right:0; height:1px; background:var(--accent); z-index:5; }
+  .accent-line.top{ top:-1px; } .accent-line.bottom{ bottom:-1px; }
+
+  /* search results layer */
+  #search-results{
+    position:absolute; inset:0; z-index:20; display:none;
+    background:var(--holder-bg); padding:8px 12px 0 12px;
+  }
+  #search-results .row{ width:100%; }
+  #search-empty{ color:var(--txt-off); padding:4px 2px; letter-spacing:.4px; }
+
+  /* bottom bar */
+  #bottom-bar{ position:absolute; left:0; right:0; bottom:0; height:24px; }
+  #title{ position:absolute; left:5px; top:0; height:24px; line-height:24px; letter-spacing:.4px; }
+  #title a{ color:inherit; text-decoration:none; cursor:pointer; }
+  #title a:hover{ color:var(--accent); }
+  #welcome{ position:absolute; left:33%; width:34%; top:0; height:24px; line-height:24px; text-align:center; letter-spacing:.4px; }
+  #version{ position:absolute; right:5px; top:0; height:24px; line-height:24px; letter-spacing:.4px; }
+
+  #resize-handle{ position:absolute; right:0; bottom:0; width:25px; height:25px; cursor:nwse-resize; z-index:60; }
+
+  /* ============ TABS ============ */
+  .tab-content{ position:absolute; inset:0; display:none; }
+  .tab-content.active{ display:block; }
+
+  /* ============ ANIMATIONS (5 optional styles) ============ */
+  /* uses the individual translate/scale properties so they never
+     fight with the window's centering transform or dragged position */
+  @keyframes aFade{ from{ opacity:0; } to{ opacity:1; } }
+  @keyframes aSlide{ from{ opacity:0; translate:0 8px; } to{ opacity:1; translate:0 0; } }
+  @keyframes aScale{ from{ opacity:.4; scale:.96; } to{ opacity:1; scale:1; } }
+  @keyframes aBounce{ 0%{ opacity:.4; scale:.94; } 60%{ scale:1.02; } 100%{ opacity:1; scale:1; } }
+  @keyframes aSlideLeft{ from{ opacity:0; translate:-14px 0; } to{ opacity:1; translate:0 0; } }
+  .anim-Fade{ animation:aFade .18s ease-out; }
+  .anim-Slide{ animation:aSlide .2s cubic-bezier(.22,1,.36,1); }
+  .anim-Scale{ animation:aScale .16s ease-out; }
+  .anim-Bounce{ animation:aBounce .3s cubic-bezier(.34,1.4,.64,1); }
+  .anim-SlideLeft{ animation:aSlideLeft .2s cubic-bezier(.22,1,.36,1); }
+
+  /* ============ SECTIONS ============ */
+  .section{
+    position:absolute; top:11px; bottom:11px; width:calc(50% - 19px);
+    background:var(--win-bg); border:1px solid var(--win-border);
+    box-shadow:0 0 0 1px #000;
+  }
+  .section.left{ left:12px; } .section.right{ left:calc(50% + 7px); }
+  .section-title{ position:absolute; left:5px; top:0; height:23px; line-height:23px; padding-bottom:2px; letter-spacing:.4px; }
+  .section-accent{ position:absolute; left:0; right:0; top:23px; height:1px; background:var(--accent); }
+  .section-content{ position:absolute; left:0; right:0; top:24px; bottom:0; padding-top:5px; }
+  .row{ position:relative; margin-bottom:7px; }
+
+  /* ============ TOGGLE ============ */
+  .toggle-row{ height:10px; cursor:pointer; }
+  .toggle-box{
+    position:absolute; left:14px; top:3px; width:10px; height:10px;
+    background:var(--toggle-bg); border:1px solid var(--win-border);
+    transition:box-shadow .15s ease, border-color .15s ease;
+  }
+  .toggle-row.on .toggle-box{
+    border-color:var(--accent);
+    box-shadow:0 0 7px rgba(91,134,198,.8), 0 0 3px rgba(91,134,198,.45); /* glow while on */
+  }
+  .toggle-fill{
+    position:absolute; inset:0; opacity:0; transition:opacity .12s ease;
+    background:linear-gradient(180deg, #7ba0d8 0%, var(--accent) 45%, #42618f 100%);
+  }
+  .toggle-row.on .toggle-fill{ opacity:1; }
+  .toggle-label{
+    position:absolute; left:31px; top:-1px; line-height:14px;
+    color:var(--txt-off); letter-spacing:.4px; transition:color .12s ease;
+  }
+  .toggle-row.on .toggle-label{ color:var(--txt-on); }
+
+  /* color preview + popup */
+  .color-preview{
+    position:absolute; right:24px; top:3px; width:10px; height:10px;
+    border:1px solid var(--el-border); cursor:pointer; padding:0; background:rgb(255,0,0);
+  }
+  .color-preview::after{
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(0,0,0,.18) 100%);
+  }
+  .standalone-cp .color-preview{ top:4px; }
+  .cp-window{
+    position:absolute; right:0; top:16px; width:150px; height:133px;
+    background:var(--el-bg); border:1px solid var(--el-border);
+    display:none; z-index:45;
+  }
+  .cp-window.open{ display:block; }
+  .cp-sv{
+    position:absolute; left:5px; top:5px; width:123px; height:123px;
+    border:1px solid rgb(28,28,28); cursor:crosshair;
+    background:
+      linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0)),
+      linear-gradient(to right, rgba(255,255,255,1), rgba(255,255,255,0)),
+      hsl(0,100%,50%);
+  }
+  .cp-hue{
+    position:absolute; right:15px; top:5px; width:10px; height:123px;
+    border:1px solid rgb(28,28,28); cursor:crosshair;
+    background:linear-gradient(to bottom,
+      hsl(0,100%,50%), hsl(60,100%,50%), hsl(120,100%,50%),
+      hsl(180,100%,50%), hsl(240,100%,50%), hsl(300,100%,50%), hsl(360,100%,50%));
+  }
+
+  /* ============ SLIDER ============ */
+  .slider-row{ height:27px; }
+  .slider-title{ position:absolute; left:13px; top:2px; letter-spacing:.4px; }
+  .slider-value{ position:absolute; right:13px; top:2px; letter-spacing:.4px; }
+  .slider-track{
+    position:absolute; left:14px; right:14px; top:18px; height:8px;
+    background:var(--el-bg); border:1px solid var(--el-border); cursor:pointer;
+  }
+  .slider-fill{
+    position:absolute; left:0; top:0; bottom:0; width:8%;
+    background:linear-gradient(180deg, #7ba0d8 0%, var(--accent) 45%, #42618f 100%);
+  }
+
+  /* ============ BUTTON ============ */
+  .button-row{ height:22px; }
+  .ui-button{
+    position:absolute; left:14px; right:14px; top:2px; height:18px;
+    background:var(--el-bg); border:1px solid var(--el-border);
+    color:var(--txt-off); font-family:var(--font); font-size:12px; letter-spacing:.4px;
+    cursor:pointer; line-height:16px; text-align:center; transition:color .1s ease;
+  }
+  .ui-button:hover{ color:var(--txt-on); }
+  .ui-button:active{ background:rgb(23,23,23); }
+
+  /* ============ TEXTBOX ============ */
+  .textbox-row{ height:34px; }
+  .textbox-title{ position:absolute; left:13px; top:2px; letter-spacing:.4px; }
+  .ui-textbox{
+    position:absolute; left:14px; right:14px; top:14px; height:18px;
+    background:var(--el-bg); border:1px solid var(--el-border);
+    color:var(--txt-off); font-family:var(--font); font-size:12px; letter-spacing:.4px;
+    padding:0 4px; outline:none; line-height:16px;
+  }
+  .ui-textbox::placeholder{ color:var(--txt-off); }
+  .ui-textbox:focus{ border-color:rgb(40,40,40); color:var(--txt-on); }
+
+  /* ============ STANDALONE COLORPICKER ROW ============ */
+  .cp-row{ height:15px; }
+  .cp-label{ position:absolute; left:14px; top:1px; letter-spacing:.4px; }
+
+  /* ============ KEYBIND ============ */
+  .kb-text{
+    position:absolute; right:14px; top:-3px; min-width:60px; height:18px;
+    background:none; border:none; color:var(--txt-off);
+    font-family:var(--font); font-size:12px; letter-spacing:.4px;
+    cursor:pointer; text-align:center; line-height:18px; padding:0 2px;
+  }
+  .kb-text:hover{ color:var(--txt-on); }
+  .kb-text.listening{ color:var(--accent); }
+  .kb-row{ height:22px; }
+  .kb-label{ position:absolute; left:14px; top:5px; letter-spacing:.4px; }
+  .kb-row .kb-text{ top:2px; }
+
+  /* keybind mode popup (right-click) */
+  .kb-mode-menu{
+    position:absolute; width:52px; background:var(--el-bg);
+    border:1px solid var(--el-border); z-index:70; display:none;
+  }
+  .kb-mode-menu.open{ display:block; }
+  .kb-mode-opt{
+    height:15px; line-height:15px; padding-left:5px; cursor:pointer;
+    color:var(--txt-off); letter-spacing:.4px; font-size:12px;
+  }
+  .kb-mode-opt.sel{ color:var(--txt-on); }
+  .kb-mode-opt:hover{ color:var(--txt-on); }
+
+  /* ============ DROPDOWN ============ */
+  .dd-row{ height:35px; }
+  .dd-title{ position:absolute; left:13px; top:4px; letter-spacing:.4px; }
+  .dd-box{
+    position:absolute; left:14px; right:14px; top:20px; height:18px;
+    background:var(--el-bg); border:1px solid var(--el-border); cursor:pointer;
+  }
+  .dd-value{
+    position:absolute; left:4px; top:0; height:18px; line-height:18px;
+    color:var(--txt-off); letter-spacing:.4px; white-space:nowrap; overflow:hidden; right:16px;
+  }
+  .dd-icon{ position:absolute; right:5px; top:0; height:18px; line-height:18px; color:var(--txt-off); }
+  .dd-list{
+    position:absolute; left:14px; right:14px; top:42px;
+    background:var(--el-bg); border:1px solid var(--el-border);
+    display:none; z-index:30; max-height:150px; overflow:hidden;
+  }
+  .dd-list.open{ display:block; }
+  .dd-opt{ height:15px; line-height:15px; padding-left:4px; color:var(--txt-off); cursor:pointer; letter-spacing:.4px; }
+  .dd-opt.sel{ color:var(--txt-on); }
+  .dd-opt:hover{ color:var(--txt-on); }
+
+  /* ============ NOTIFICATIONS (compact, content-sized) ============ */
+  #notif-holder{
+    position:fixed; right:16px; bottom:16px; z-index:1000;
+    display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; gap:6px;
+    pointer-events:none; max-width:100vw;
+  }
+  .notif{
+    position:relative; width:fit-content; min-width:118px; max-width:min(230px, 30vw);
+    background:var(--el-bg); border:1px solid var(--el-border); overflow:hidden;
+    transform:translateX(calc(100% + 20px));
+    animation:notif-in .22s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  .notif.out{ animation:notif-out .2s cubic-bezier(.55,0,.55,.2) forwards; }
+  .notif.instant, .notif.instant.out{ animation:none; transform:none; }
+  @keyframes notif-in{ to{ transform:translateX(0); } }
+  @keyframes notif-out{ to{ transform:translateX(calc(100% + 20px)); } }
+  .notif .bar{ position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--accent); }
+  .notif.success .bar{ background:var(--ok); }
+  .notif.warning .bar{ background:var(--warn); }
+  .notif.error .bar{ background:var(--err); }
+  .notif .n-title{
+    padding:3px 9px 0 9px; color:var(--txt-on); letter-spacing:.4px; font-size:12px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .notif .n-text{
+    padding:1px 9px 4px 9px; color:var(--txt-off); letter-spacing:.4px; font-size:12px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .notif .n-text:only-child{ padding:4px 9px; line-height:14px; }
+
+  /* ============ KEYBIND LIST WIDGET ============ */
+  #kb-list{
+    position:absolute; left:16px; top:35%; width:190px;
+    background:var(--win-bg); border:1px solid var(--win-border);
+    box-shadow:0 0 0 1px #000; z-index:200; font-size:12px; color:var(--txt-on);
+  }
+  #kb-list.hidden{ display:none; }
+  #kb-list .kb-head{
+    height:20px; line-height:20px; text-align:center; letter-spacing:.4px;
+  }
+  #kb-list{ cursor:move; }
+  #kb-list .kb-accent{ height:1px; background:var(--accent); }
+  #kb-list .kb-rows{ padding:3px 0 4px 0; }
+  #kb-list .kb-row-item{ height:16px; line-height:16px; display:flex; padding:0 6px; }
+  #kb-list .kb-name{ flex:1; color:var(--txt-on); letter-spacing:.4px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #kb-list .kb-key{ color:var(--txt-on); letter-spacing:.4px; }
+  #kb-list .kb-row-item.active .kb-name,
+  #kb-list .kb-row-item.active .kb-key{ color:var(--ok); } /* green on, white off */
+  #kb-list .kb-empty{ text-align:center; color:var(--txt-off); height:16px; line-height:16px; }
+
+  /* ============ WATERMARK ============ */
+  #watermark{
+    position:absolute; left:16px; top:16px; height:20px; line-height:20px;
+    background:var(--win-bg); border:1px solid var(--win-border);
+    box-shadow:0 0 0 1px #000; padding:0 8px; z-index:200;
+    font-size:12px; color:var(--txt-on); letter-spacing:.4px;
+  }
+  #watermark.hidden{ display:none; }
+  #watermark::before{
+    content:''; position:absolute; left:-1px; right:-1px; top:-2px; height:1px; background:var(--accent);
+  }
+
+  /* ============ TOOLTIP ============ */
+  #tooltip{
+    position:fixed; z-index:1200; display:none; pointer-events:none;
+    background:var(--el-bg); border:1px solid var(--el-border);
+    color:var(--txt-off); font-size:12px; letter-spacing:.4px; padding:3px 6px;
+    max-width:260px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= MAIN WINDOW ================= -->
+<div id="ui-window">
+  <div id="tabs-bar"></div>
+  <input id="search-box" type="text" placeholder="Search features..." spellcheck="false" autocomplete="off">
+
+  <div id="holder">
+    <div class="accent-line top"></div>
+    <div id="tab-pages"></div>
+    <div id="search-results"></div>
+    <div class="accent-line bottom"></div>
+  </div>
+
+  <div id="bottom-bar">
+    <span id="title"><a href="http://overtonight.wtf" target="_blank" rel="noopener">overtonight.</a>ovx</span>
+    <span id="welcome">Welcome boss, UID -1</span>
+    <span id="version">v1.5.0</span>
+  </div>
+
+  <div id="resize-handle"></div>
+</div>
+
+<!-- screen-space widgets -->
+<div id="watermark">overtonight.ovx | 60 fps | 12 ms</div>
+<div id="kb-list">
+  <div class="kb-head">Keybinds</div>
+  <div class="kb-accent"></div>
+  <div class="kb-rows"><div class="kb-empty">No binds set</div></div>
+</div>
+<div id="notif-holder"></div>
+<div id="tooltip"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   PrimalUI preview runtime
+   ============================================================ */
+const $  = (s, p) => (p||document).querySelector(s);
+const $$ = (s, p) => [...(p||document).querySelectorAll(s)];
+function el(tag, cls, parent){ const e=document.createElement(tag); if(cls) e.className=cls; if(parent) parent.appendChild(e); return e; }
+
+const state = {
+  flags: {},        // flag -> {type, get, set}
+  keybinds: [],     // registry for keybind list
+  menuKey: 'Insert',
+  listening: null,  // kb object currently capturing
+  suppressClick: false,
+  sectionOrder: new Map(), // contentEl -> [rows in original order]
+  searchIndex: [],  // {el, title}
+  anim: { enabled: true, style: 'Fade' }, // Fade | Slide | Scale | Bounce | Slide Left
+};
+
+/* ---------------- animations (5 optional styles) ---------------- */
+const ANIM_CLASSES = ['anim-Fade','anim-Slide','anim-Scale','anim-Bounce','anim-SlideLeft'];
+function animateIn(elm){
+  if(!state.anim.enabled || !elm) return;
+  elm.classList.remove(...ANIM_CLASSES);
+  void elm.offsetWidth; // restart the animation
+  elm.classList.add('anim-' + state.anim.style.replace(' ',''));
+}
+
+function registerFlag(flag, type, get, set){ if(flag) state.flags[flag] = {type, get, set}; }
+function indexRow(row, title){ state.searchIndex.push({el: row, title: title.toLowerCase()}); }
+
+/* ---------------- notifications ---------------- */
+function notify({title, text, type='info', duration=3}){
+  const holder = $('#notif-holder');
+  const n = el('div', 'notif ' + type + (state.anim.enabled ? '' : ' instant'), holder);
+  el('div', 'bar', n);
+  if(title){ el('div', 'n-title', n).textContent = title; }
+  if(text){  el('div', 'n-text',  n).textContent = text;  }
+  setTimeout(()=>{
+    if(state.anim.enabled){ n.classList.add('out'); setTimeout(()=>n.remove(), 220); }
+    else n.remove();
+  }, duration*1000);
+}
+
+/* ---------------- tooltip ---------------- */
+const tooltipEl = $('#tooltip');
+function attachTooltip(elm, text){
+  if(!text) return;
+  elm.addEventListener('mouseenter', ()=>{ tooltipEl.textContent = text; tooltipEl.style.display='block'; });
+  elm.addEventListener('mousemove', e=>{ tooltipEl.style.left = (e.clientX+14)+'px'; tooltipEl.style.top = (e.clientY+14)+'px'; });
+  elm.addEventListener('mouseleave', ()=>{ tooltipEl.style.display='none'; });
+}
+
+/* ---------------- keybind list widget ---------------- */
+function rebuildKeybindList(){
+  const rows = $('#kb-list .kb-rows');
+  rows.innerHTML = '';
+  const bound = state.keybinds.filter(k => k.key);
+  if(!bound.length){ el('div','kb-empty',rows).textContent = 'No binds set'; return; }
+  for(const kb of bound){
+    const r = el('div', 'kb-row-item' + (kb.isActive() ? ' active' : ''), rows);
+    el('div','kb-name', r).textContent = kb.name;
+    el('div','kb-key',  r).textContent = `[${kb.key}] ${kb.mode.slice(0,3)}`;
+  }
+}
+
+/* ---------------- keybind component ---------------- */
+const MOUSE_BUTTON_NAMES = {0:'Mouse1', 1:'Mouse3', 2:'Mouse2', 3:'Mouse4', 4:'Mouse5'};
+
+function normalizeKey(e){
+  let k = e.key;
+  if(k === ' ') return 'Space';
+  if(k.length === 1) return k.toUpperCase();
+  return k; // Insert, F5, Shift, etc.
+}
+
+function makeKeybindButton(parent, kb){
+  const btn = el('button', 'kb-text', parent);
+  btn.textContent = kb.key ? `[${kb.key}]` : '[None]';
+  kb.btn = btn;
+
+  // mode menu (right click)
+  const menu = el('div', 'kb-mode-menu', parent);
+  for(const m of ['Toggle','Hold','Always']){
+    const opt = el('div', 'kb-mode-opt' + (kb.mode===m?' sel':''), menu);
+    opt.textContent = m;
+    opt.addEventListener('mousedown', e=>{
+      e.stopPropagation(); e.preventDefault();
+      kb.mode = m;
+      $$('.kb-mode-opt', menu).forEach(o=>o.classList.toggle('sel', o.textContent===m));
+      menu.classList.remove('open');
+      if(m === 'Always') fireKeybind(kb, true);
+      rebuildKeybindList();
+    });
+  }
+  kb.modeMenu = menu;
+
+  btn.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(state.suppressClick){ state.suppressClick = false; return; }
+    if(state.listening === kb){
+      state.listening = null; btn.classList.remove('listening');
+      btn.textContent = kb.key ? `[${kb.key}]` : '[None]';
+    }else{
+      if(state.listening) stopListening();
+      state.listening = kb;
+      btn.classList.add('listening');
+      btn.textContent = '[...]';
+    }
+  });
+  btn.addEventListener('contextmenu', e=>{
+    e.preventDefault(); e.stopPropagation();
+    menu.style.left = (e.offsetX - 5) + 'px';
+    menu.style.top  = '16px';
+    const opening = !menu.classList.contains('open');
+    menu.classList.toggle('open');
+    if(opening) animateIn(menu);
+  });
+  return btn;
+}
+
+function stopListening(){
+  const kb = state.listening;
+  if(!kb) return;
+  state.listening = null;
+  kb.btn.classList.remove('listening');
+  kb.btn.textContent = kb.key ? `[${kb.key}]` : '[None]';
+}
+
+function setKeybind(kb, key, keyType){
+  kb.key = key; kb.keyType = keyType;
+  stopListening();
+  if(kb.mode === 'Always') fireKeybind(kb, true);
+  rebuildKeybindList();
+}
+
+function fireKeybind(kb, pressed){
+  if(kb.toggleRef){ // attached to a toggle
+    if(kb.mode === 'Toggle') kb.toggleRef.set(!kb.toggleRef.get());
+    else if(kb.mode === 'Hold') kb.toggleRef.set(pressed);
+    else if(kb.mode === 'Always') kb.toggleRef.set(true);
+  }
+  kb.pressed = pressed;
+  if(kb.onfire) kb.onfire(kb.key, kb.mode, pressed);
+  rebuildKeybindList();
+}
+
+function registerKeybind(kb){
+  kb.isActive = kb.isActive || (() => !!kb.pressed);
+  state.keybinds.push(kb);
+  rebuildKeybindList();
+}
+
+// global capture while listening
+window.addEventListener('keydown', e=>{
+  if(state.listening){
+    e.preventDefault();
+    const kb = state.listening;
+    if(e.key === 'Escape'){ stopListening(); return; }
+    if(e.key === 'Backspace' || e.key === 'Delete'){ kb.key=null; kb.keyType=null; stopListening(); rebuildKeybindList(); return; }
+    setKeybind(kb, normalizeKey(e), 'kbd');
+    return;
+  }
+  // typing guard
+  if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  // menu toggle key
+  if(e.key === state.menuKey){ toggleMenu(); return; }
+  // ctrl+1..9 tab shortcuts
+  if(e.ctrlKey && e.key >= '1' && e.key <= '9'){
+    const i = +e.key - 1;
+    const btns = $$('.tab-btn');
+    if(btns[i]) switchTab(btns[i].dataset.tab);
+    return;
+  }
+  // keybind activation (keyboard)
+  for(const kb of state.keybinds){
+    if(kb.keyType === 'kbd' && kb.key === normalizeKey(e) && kb.mode !== 'Always' && !e.repeat){
+      if(kb.mode === 'Toggle') fireKeybind(kb, true);
+      else if(kb.mode === 'Hold') fireKeybind(kb, true);
+    }
+  }
+});
+window.addEventListener('keyup', e=>{
+  if(state.listening) return;
+  for(const kb of state.keybinds){
+    if(kb.keyType === 'kbd' && kb.key === normalizeKey(e) && kb.mode === 'Hold') fireKeybind(kb, false);
+  }
+});
+window.addEventListener('mousedown', e=>{
+  // mouse side buttons etc. while listening
+  if(state.listening){
+    e.preventDefault();
+    if(e.button === 0 && e.target.closest('.kb-text') === state.listening.btn){
+      state.suppressClick = true; // don't re-enter listening via the click event
+    }
+    setKeybind(state.listening, MOUSE_BUTTON_NAMES[e.button] || 'Mouse'+e.button, 'mouse');
+    return;
+  }
+  // prevent browser back/forward navigation on side buttons inside the preview
+  if(e.button >= 3) e.preventDefault();
+  // keybind activation (mouse)
+  if(e.target && (e.target.tagName === 'INPUT')) return;
+  const name = MOUSE_BUTTON_NAMES[e.button];
+  for(const kb of state.keybinds){
+    if(kb.keyType === 'mouse' && kb.key === name && kb.mode !== 'Always'){
+      fireKeybind(kb, true);
+    }
+  }
+});
+window.addEventListener('mouseup', e=>{
+  const name = MOUSE_BUTTON_NAMES[e.button];
+  for(const kb of state.keybinds){
+    if(kb.keyType === 'mouse' && kb.key === name && kb.mode === 'Hold') fireKeybind(kb, false);
+  }
+});
+document.addEventListener('contextmenu', e=>{
+  if(state.listening || e.target.closest('.kb-text')) e.preventDefault();
+});
+document.addEventListener('mousedown', e=>{
+  if(!e.target.closest('.kb-mode-menu') && !e.target.closest('.kb-text')){
+    $$('.kb-mode-menu.open').forEach(m=>m.classList.remove('open'));
+  }
+});
+
+/* ---------------- toggle ---------------- */
+function makeToggle(content, opts){
+  const row = el('div', 'row toggle-row', content);
+  const box = el('div', 'toggle-box', row);
+  el('div', 'toggle-fill', box);
+  el('span', 'toggle-label', row).textContent = opts.title;
+
+  const tgl = {
+    state: false,
+    get(){ return tgl.state; },
+    set(v, silent){
+      v = !!v;
+      const changed = v !== tgl.state;
+      tgl.state = v;
+      row.classList.toggle('on', v);
+      if(opts.onchange) opts.onchange(v);
+      if(changed && !silent && opts.notify !== false){
+        notify({title: opts.title, text: v ? 'Enabled' : 'Disabled', type: v ? 'success' : 'info', duration: 2});
+      }
+      rebuildKeybindList();
+    },
+  };
+  row.addEventListener('click', e=>{
+    if(e.target.closest('.color-preview') || e.target.closest('.cp-window') || e.target.closest('.kb-text') || e.target.closest('.kb-mode-menu')) return;
+    tgl.set(!tgl.state);
+  });
+  attachTooltip(row, opts.tooltip);
+  registerFlag(opts.flag, 'Toggle', ()=>tgl.state, v=>tgl.set(!!v, true));
+  indexRow(row, opts.title);
+
+  tgl.attachKeybind = (kbOpts={})=>{
+    const kb = {
+      name: kbOpts.title || (opts.title + ' Key'),
+      key: kbOpts.default || null, keyType: kbOpts.defaultType || 'kbd',
+      mode: kbOpts.mode || 'Toggle',
+      toggleRef: tgl,
+      isActive: ()=>tgl.state,
+      onfire: kbOpts.onfire,
+    };
+    makeKeybindButton(row, kb);
+    registerKeybind(kb);
+    registerFlag(kbOpts.flag, 'Keybind',
+      ()=>({key: kb.key, keyType: kb.keyType, mode: kb.mode}),
+      v=>{ if(v){ kb.key=v.key; kb.keyType=v.keyType||'kbd'; kb.mode=v.mode||'Toggle'; kb.btn.textContent = kb.key?`[${kb.key}]`:'[None]'; if(kb.onfire) kb.onfire(kb.key, kb.mode, false); rebuildKeybindList(); } });
+    return kb;
+  };
+  tgl.attachColorPicker = (cpOpts={})=>{
+    return buildColorPicker(row, cpOpts, false);
+  };
+
+  if(opts.default) tgl.set(true, true);
+  return tgl;
+}
+
+/* ---------------- color picker ---------------- */
+function buildColorPicker(parent, opts, standalone){
+  const preview = el('button', 'color-preview', parent);
+  const win = el('div', 'cp-window', parent);
+  const sv = el('div', 'cp-sv', win);
+  const hueBar = el('div', 'cp-hue', win);
+
+  const cp = { h: 0, s: 1, v: 1 };
+  function render(notifyChange){
+    sv.style.background =
+      `linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0)),
+       linear-gradient(to right, rgba(255,255,255,1), rgba(255,255,255,0)),
+       hsl(${cp.h},100%,50%)`;
+    preview.style.background = `hsl(${cp.h},${cp.s*100}%,${cp.v*50}%)`;
+    if(notifyChange && opts.onchange) opts.onchange(preview.style.background);
+  }
+  function pickSV(e){
+    const r = sv.getBoundingClientRect();
+    cp.s = Math.min(1, Math.max(0, (e.clientX-r.left)/r.width));
+    cp.v = 1 - Math.min(1, Math.max(0, (e.clientY-r.top)/r.height));
+    render(true);
+  }
+  function pickHue(e){
+    const r = hueBar.getBoundingClientRect();
+    cp.h = Math.min(359, Math.max(0, (1-(e.clientY-r.top)/r.height)*360));
+    render(true);
+  }
+  let dSV=false, dHue=false;
+  sv.addEventListener('mousedown', e=>{ dSV=true; pickSV(e); e.preventDefault(); });
+  hueBar.addEventListener('mousedown', e=>{ dHue=true; pickHue(e); e.preventDefault(); });
+  window.addEventListener('mousemove', e=>{ if(dSV) pickSV(e); if(dHue) pickHue(e); });
+  window.addEventListener('mouseup', ()=>{ dSV=false; dHue=false; });
+
+  preview.addEventListener('click', e=>{
+    e.stopPropagation();
+    const was = win.classList.contains('open');
+    $$('.cp-window.open').forEach(x=>x.classList.remove('open'));
+    if(!was){ win.classList.add('open'); animateIn(win); }
+  });
+  document.addEventListener('mousedown', e=>{
+    if(!e.target.closest('.cp-window') && !e.target.closest('.color-preview')) win.classList.remove('open');
+  });
+
+  if(opts.defaultH !== undefined){ cp.h = opts.defaultH; }
+  render(false);
+
+  registerFlag(opts.flag, 'ColorPicker',
+    ()=>({h: cp.h, s: cp.s, v: cp.v}),
+    v=>{ if(v){ cp.h=v.h; cp.s=v.s; cp.v=v.v; render(false); } });
+
+  cp.set = (h,s,v)=>{ cp.h=h; cp.s=s; cp.v=v; render(false); };
+  cp.get = ()=>preview.style.background;
+  return cp;
+}
+
+/* ---------------- slider ---------------- */
+function makeSlider(content, opts){
+  const row = el('div', 'row slider-row', content);
+  el('span', 'slider-title', row).textContent = opts.title;
+  const valEl = el('span', 'slider-value', row);
+  const track = el('div', 'slider-track', row);
+  const fill = el('div', 'slider-fill', track);
+  const suffix = opts.suffix || '';
+
+  const sld = {
+    value: opts.def,
+    set(v, silent){
+      v = Math.min(opts.max, Math.max(opts.min, Math.round(v)));
+      sld.value = v;
+      valEl.textContent = v + suffix;
+      fill.style.width = ((v-opts.min)/(opts.max-opts.min)*100)+'%';
+      if(!silent && opts.onchange) opts.onchange(v);
+    },
+    get(){ return sld.value; },
+  };
+  let drag=false;
+  function fromX(clientX){
+    const r = track.getBoundingClientRect();
+    sld.set(opts.min + (opts.max-opts.min)*Math.min(1, Math.max(0, (clientX-r.left)/r.width)));
+  }
+  track.addEventListener('mousedown', e=>{ drag=true; fromX(e.clientX); e.preventDefault(); });
+  window.addEventListener('mousemove', e=>{ if(drag) fromX(e.clientX); });
+  window.addEventListener('mouseup', ()=>drag=false);
+
+  sld.set(opts.def, true);
+  registerFlag(opts.flag, 'Slider', ()=>sld.value, v=>sld.set(+v, true));
+  indexRow(row, opts.title);
+  return sld;
+}
+
+/* ---------------- button ---------------- */
+function makeButton(content, opts){
+  const row = el('div', 'row button-row', content);
+  const btn = el('button', 'ui-button', row);
+  btn.textContent = opts.title;
+  btn.addEventListener('click', ()=>opts.onclick && opts.onclick());
+  attachTooltip(btn, opts.tooltip);
+  indexRow(row, opts.title);
+  return btn;
+}
+
+/* ---------------- textbox ---------------- */
+function makeTextBox(content, opts){
+  const row = el('div', 'row textbox-row', content);
+  el('span', 'textbox-title', row).textContent = opts.title;
+  const input = el('input', 'ui-textbox', row);
+  input.type = 'text'; input.placeholder = opts.placeholder || ''; input.spellcheck = false;
+  input.addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){ opts.onenter && opts.onenter(input.value); input.blur(); }
+    e.stopPropagation(); // don't trigger keybinds while typing
+  });
+  registerFlag(opts.flag, 'TextBox', ()=>input.value, v=>{ input.value = v==null?'':String(v); });
+  indexRow(row, opts.title);
+  return { get: ()=>input.value, set: v=>input.value=v, input };
+}
+
+/* ---------------- dropdown ---------------- */
+function makeDropdown(content, opts){
+  const row = el('div', 'row dd-row', content);
+  el('span', 'dd-title', row).textContent = opts.title;
+  const box = el('div', 'dd-box', row);
+  const valueEl = el('span', 'dd-value', box);
+  const icon = el('span', 'dd-icon', box); icon.textContent = '-';
+  const list = el('div', 'dd-list', row);
+
+  const dd = {
+    options: opts.options || [],
+    selected: opts.def || (opts.options||[])[0] || 'None',
+    set(v){
+      if(!dd.options.includes(v)) return;
+      dd.selected = v;
+      valueEl.textContent = v;
+      $$('.dd-opt', list).forEach(o=>o.classList.toggle('sel', o.textContent===v));
+      if(opts.onchange) opts.onchange(v); // always fires so configs apply side-effects
+    },
+    get(){ return dd.selected; },
+    refresh(newOpts){
+      dd.options = newOpts;
+      list.innerHTML = '';
+      for(const o of newOpts){
+        const opt = el('div', 'dd-opt' + (o===dd.selected?' sel':''), list);
+        opt.textContent = o;
+        opt.addEventListener('mousedown', e=>{
+          e.stopPropagation();
+          dd.set(o);
+          list.classList.remove('open'); icon.textContent='-';
+        });
+      }
+    },
+  };
+  valueEl.textContent = dd.selected;
+  box.addEventListener('click', e=>{
+    e.stopPropagation();
+    const was = list.classList.contains('open');
+    $$('.dd-list.open').forEach(l=>{ l.classList.remove('open'); });
+    $$('.dd-icon').forEach(i=>{ if(i!==icon && i.closest('.dd-row')!==row) i.textContent='-'; });
+    if(!was){ list.classList.add('open'); icon.textContent='+'; animateIn(list); }
+    else { list.classList.remove('open'); icon.textContent='-'; }
+  });
+  document.addEventListener('mousedown', e=>{
+    if(!e.target.closest('.dd-row')){ list.classList.remove('open'); icon.textContent='-'; }
+  });
+  dd.refresh(dd.options);
+  registerFlag(opts.flag, 'Dropdown', ()=>dd.selected, v=>dd.set(v, true));
+  indexRow(row, opts.title);
+  return dd;
+}
+
+/* ---------------- multi dropdown ---------------- */
+function makeMultiDropdown(content, opts){
+  const row = el('div', 'row dd-row', content);
+  el('span', 'dd-title', row).textContent = opts.title;
+  const box = el('div', 'dd-box', row);
+  const valueEl = el('span', 'dd-value', box);
+  const icon = el('span', 'dd-icon', box); icon.textContent = '-';
+  const list = el('div', 'dd-list', row);
+
+  const md = {
+    selected: [...(opts.def||[])],
+    render(){
+      valueEl.textContent = md.selected.length ? md.selected.join(', ') : 'None';
+      $$('.dd-opt', list).forEach(o=>o.classList.toggle('sel', md.selected.includes(o.textContent)));
+    },
+    set(arr){
+      md.selected = arr.filter(a=>opts.options.includes(a));
+      md.render();
+      if(opts.onchange) opts.onchange(md.selected); // always fires
+    },
+    get(){ return [...md.selected]; },
+  };
+  for(const o of opts.options){
+    const opt = el('div', 'dd-opt', list);
+    opt.textContent = o;
+    opt.addEventListener('mousedown', e=>{
+      e.stopPropagation();
+      const i = md.selected.indexOf(o);
+      if(i>=0) md.selected.splice(i,1); else md.selected.push(o);
+      md.render();
+      opts.onchange && opts.onchange(md.selected);
+    });
+  }
+  box.addEventListener('click', e=>{
+    e.stopPropagation();
+    const was = list.classList.contains('open');
+    $$('.dd-list.open').forEach(l=>l.classList.remove('open'));
+    if(!was){ list.classList.add('open'); icon.textContent='+'; animateIn(list); }
+    else { list.classList.remove('open'); icon.textContent='-'; }
+  });
+  document.addEventListener('mousedown', e=>{
+    if(!e.target.closest('.dd-row')){ list.classList.remove('open'); icon.textContent='-'; }
+  });
+  md.render();
+  registerFlag(opts.flag, 'MultiDropdown', ()=>md.get(), v=>md.set(Array.isArray(v)?v:[], true));
+  indexRow(row, opts.title);
+  return md;
+}
+
+/* ---------------- standalone keybind row ---------------- */
+function makeKeybindRow(content, opts){
+  const row = el('div', 'row kb-row', content);
+  el('span', 'kb-label', row).textContent = opts.title;
+  const kb = {
+    name: opts.title,
+    key: opts.default || null, keyType: 'kbd',
+    mode: opts.mode || 'Toggle',
+    pressed: false,
+    onfire: opts.onfire,
+  };
+  makeKeybindButton(row, kb);
+  registerKeybind(kb);
+  registerFlag(opts.flag, 'Keybind',
+    ()=>({key: kb.key, keyType: kb.keyType, mode: kb.mode}),
+    v=>{ if(v){ kb.key=v.key; kb.keyType=v.keyType||'kbd'; kb.mode=v.mode||'Toggle'; kb.btn.textContent = kb.key?`[${kb.key}]`:'[None]'; if(kb.onfire) kb.onfire(kb.key, kb.mode, false); rebuildKeybindList(); } });
+  indexRow(row, opts.title);
+  return kb;
+}
+
+/* ---------------- standalone colorpicker row ---------------- */
+function makeColorPickerRow(content, opts){
+  const row = el('div', 'row cp-row standalone-cp', content);
+  el('span', 'cp-label', row).textContent = opts.title;
+  const cp = buildColorPicker(row, opts, true);
+  indexRow(row, opts.title);
+  return cp;
+}
+
+/* ============================================================
+   BUILD THE DEMO WINDOW  (mirrors PrimalUI.lua demo)
+   ============================================================ */
+const tabsBar = $('#tabs-bar');
+const pages = $('#tab-pages');
+
+function makeTab(name, build){
+  const btn = el('button', 'tab-btn', tabsBar);
+  btn.textContent = name;
+  btn.dataset.tab = name.toLowerCase();
+  const page = el('div', 'tab-content', pages);
+  page.id = 'tab-' + name.toLowerCase();
+  btn.addEventListener('click', ()=>switchTab(btn.dataset.tab));
+
+  const api = {
+    section(name, side){
+      const sec = el('div', 'section ' + side, page);
+      el('span', 'section-title', sec).textContent = name;
+      el('div', 'section-accent', sec);
+      return el('div', 'section-content', sec);
+    }
+  };
+  build(api);
+  return page;
+}
+
+function switchTab(name){
+  $$('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  $$('.tab-content').forEach(c=>{
+    const active = c.id === 'tab-'+name;
+    c.classList.toggle('active', active);
+    if(active) animateIn(c);
+  });
+  clearSearch();
+}
+
+/* ---------- Combat ---------- */
+makeTab('Combat', tab=>{
+  const aimbot = tab.section('Aimbot', 'left');
+  const trigger = tab.section('Triggerbot', 'right');
+
+  const aim = makeToggle(aimbot, {title:'Enable Aimbot', flag:'AimbotEnabled',
+    tooltip:'Locks your aim onto the selected bone'});
+  aim.attachColorPicker({flag:'AimbotColor'});
+
+  makeSlider(aimbot, {title:'Aimbot FOV', min:1, max:360, def:30, flag:'AimbotFOV'});
+  makeSlider(aimbot, {title:'Smoothness', min:1, max:100, def:12, flag:'AimbotSmooth'});
+
+  const silent = makeToggle(aimbot, {title:'Silent Aim', flag:'SilentAim'});
+  silent.attachKeybind({default:'Q', flag:'SilentAimKey'});
+
+  const trig = makeToggle(trigger, {title:'Enable Triggerbot', flag:'Triggerbot'});
+  trig.attachKeybind({default:'X', mode:'Hold', flag:'TriggerKey'});
+
+  makeDropdown(trigger, {title:'Aimbot Bone', options:['Head','Torso','Random'], def:'Head', flag:'AimbotBone'});
+  makeMultiDropdown(trigger, {title:'Target Selection', options:['Enemies','Teammates','NPCs'], def:['Enemies'], flag:'TargetSelection'});
+  makeKeybindRow(trigger, {title:'Panic Key', default:'P', flag:'PanicKey'});
+});
+
+/* ---------- Visuals ---------- */
+makeTab('Visuals', tab=>{
+  const esp = tab.section('ESP', 'left');
+  const world = tab.section('World', 'right');
+
+  const espT = makeToggle(esp, {title:'Enable ESP', flag:'ESP'});
+  espT.attachColorPicker({flag:'ESPColor'});
+  makeToggle(esp, {title:'Box ESP', flag:'BoxESP'});
+  makeToggle(esp, {title:'Name ESP', flag:'NameESP'});
+  makeColorPickerRow(esp, {title:'Tracer Color', flag:'TracerColor', defaultH:216});
+
+  makeSlider(world, {title:'Field of View', min:70, max:120, def:90, suffix:'°', flag:'WorldFOV'});
+  makeToggle(world, {title:'Fullbright', flag:'Fullbright'});
+});
+
+/* ---------- Misc ---------- */
+makeTab('Misc', tab=>{
+  const move = tab.section('Movement', 'left');
+  const util = tab.section('Utilities', 'right');
+
+  const fly = makeToggle(move, {title:'Fly', flag:'Fly'});
+  fly.attachKeybind({default:'F', flag:'FlyKey'});
+  makeSlider(move, {title:'Fly Speed', min:16, max:300, def:50, flag:'FlySpeed'});
+  const noclip = makeToggle(move, {title:'No Clip', flag:'NoClip'});
+  noclip.attachKeybind({default:'N', flag:'NoClipKey'});
+
+  makeButton(util, {title:'Test Button', onclick:()=>notify({title:'Test', text:'Button clicked!', type:'info'})});
+  makeTextBox(util, {title:'Player Name', placeholder:'Enter player name...', flag:'PlayerName',
+    onenter:v=>console.log('Player:', v)});
+});
+
+/* ---------- Settings ---------- */
+let cfgList;
+makeTab('Settings', tab=>{
+  const cfg = tab.section('Configs', 'left');
+  const menu = tab.section('Menu', 'right');
+
+  const cfgName = makeTextBox(cfg, {title:'Config Name', placeholder:'Enter config name...'});
+  cfgList = makeDropdown(cfg, {title:'Config List', options:listConfigs()});
+
+  function selectedConfig(){
+    let n = cfgName.get().trim();
+    if(!n) n = cfgList.get();
+    if(!n || n==='None') n = 'default';
+    return n;
+  }
+
+  makeButton(cfg, {title:'Save Config', onclick:()=>{
+    const name = selectedConfig();
+    saveConfig(name);
+    cfgList.refresh(listConfigs());
+    cfgList.set(name, true);
+    notify({title:'Configs', text:`Saved '${name}'`, type:'success'});
+  }});
+  makeButton(cfg, {title:'Load Config', onclick:()=>{
+    const name = cfgList.get();
+    if(loadConfig(name)) notify({title:'Configs', text:`Loaded '${name}'`, type:'success'});
+    else notify({title:'Configs', text:`Config '${name}' not found`, type:'error'});
+  }});
+  makeButton(cfg, {title:'Delete Config', onclick:()=>{
+    const name = cfgList.get();
+    if(deleteConfig(name)){
+      cfgList.refresh(listConfigs());
+      notify({title:'Configs', text:`Deleted '${name}'`, type:'warning'});
+    }else notify({title:'Configs', text:`Failed to delete '${name}'`, type:'error'});
+  }});
+  makeButton(cfg, {title:'Set as Autoload', onclick:()=>{
+    const name = cfgList.get();
+    localStorage.setItem('primalui.autoload', name);
+    notify({title:'Configs', text:`'${name}' will auto-load`, type:'info'});
+  }});
+  makeButton(cfg, {title:'Clear Autoload', onclick:()=>{
+    localStorage.removeItem('primalui.autoload');
+    notify({title:'Configs', text:'Autoload cleared', type:'info'});
+  }});
+
+  makeKeybindRow(menu, {title:'Menu Toggle Key', default:'Insert', flag:'MenuKey',
+    onfire:(key)=>{ if(key) state.menuKey = key; }});
+
+  makeToggle(menu, {title:'Keybind List', flag:'ShowKeybindList', notify:false, default:true,
+    onchange:v=>$('#kb-list').classList.toggle('hidden', !v)});
+  makeToggle(menu, {title:'Watermark', flag:'ShowWatermark', notify:false, default:true,
+    onchange:v=>$('#watermark').classList.toggle('hidden', !v)});
+
+  makeToggle(menu, {title:'UI Animations', flag:'UIAnimations', notify:false, default:true,
+    onchange:v=>state.anim.enabled=v});
+  makeDropdown(menu, {title:'Animation Style', options:['Fade','Slide','Scale','Bounce','Slide Left'],
+    def:'Fade', flag:'AnimationStyle', onchange:v=>state.anim.style=v});
+
+  makeButton(menu, {title:'Unload Menu', onclick:()=>{
+    $('#ui-window').classList.add('menu-hidden');
+    $('#kb-list').classList.add('hidden');
+    $('#watermark').classList.add('hidden');
+    notify({title:'overtonight.ovx', text:`Menu unloaded. Press [${state.menuKey}] to reopen.`, type:'warning', duration:5});
+  }});
+});
+
+// capture original row order per section (for search restore)
+$$('.section-content').forEach(c=>{
+  state.sectionOrder.set(c, $$('.row', c));
+});
+
+/* ---------------- tabs: shortcuts + initial ---------------- */
+switchTab('combat');
+
+/* ---------------- search ---------------- */
+const searchBox = $('#search-box');
+const searchResults = $('#search-results');
+
+function clearSearch(){
+  if(searchBox.value){ searchBox.value=''; }
+  // restore rows to original parents in original order
+  for(const [content, rows] of state.sectionOrder){
+    rows.forEach(r=>content.appendChild(r));
+  }
+  searchResults.style.display = 'none';
+  searchResults.innerHTML = '';
+}
+
+searchBox.addEventListener('input', ()=>{
+  const q = searchBox.value.trim().toLowerCase();
+  if(!q){ clearSearch(); $$('.tab-content').forEach(c=>c.classList.toggle('active', c.id==='tab-'+($('.tab-btn.active')||{}).dataset?.tab)); switchTab(($('.tab-btn.active')||{dataset:{tab:'combat'}}).dataset.tab); return; }
+  $$('.tab-content').forEach(c=>c.classList.remove('active'));
+  searchResults.innerHTML = '';
+  const wasHidden = searchResults.style.display !== 'block';
+  searchResults.style.display = 'block';
+  if(wasHidden) animateIn(searchResults);
+  let found = 0;
+  for(const entry of state.searchIndex){
+    if(entry.title.includes(q)){
+      searchResults.appendChild(entry.el); // reparent (listeners survive)
+      found++;
+    }
+  }
+  if(!found) el('div', '', searchResults).id = 'search-empty',
+             searchResults.lastChild.textContent = 'No matching features';
+});
+searchBox.addEventListener('keydown', e=>e.stopPropagation());
+
+/* ---------------- menu visibility ---------------- */
+function toggleMenu(){
+  const win = $('#ui-window');
+  const hidden = win.classList.toggle('menu-hidden');
+  if(!hidden){ // reopened: restore widgets per toggles + animate in
+    $('#kb-list').classList.toggle('hidden', !(state.flags['ShowKeybindList']||{}).get?.());
+    $('#watermark').classList.toggle('hidden', !(state.flags['ShowWatermark']||{}).get?.());
+    animateIn(win);
+  }
+}
+
+/* ---------------- window drag & resize ---------------- */
+(function(){
+  const win = $('#ui-window');
+  let dragging=false, ds=null, ws=null, resizing=false;
+  win.addEventListener('mousedown', e=>{
+    if(e.button!==0) return;
+    if(e.target.closest('button, input, a, .cp-sv, .cp-hue, .slider-track, .dd-box, .dd-list, .toggle-row, .cp-window, #resize-handle, .kb-mode-menu')) return;
+    dragging=true; ds={x:e.clientX,y:e.clientY};
+    const r=win.getBoundingClientRect(); ws={x:r.left,y:r.top}; e.preventDefault();
+  });
+  window.addEventListener('mousemove', e=>{
+    if(dragging){
+      win.style.left=(ws.x+e.clientX-ds.x)+'px'; win.style.top=(ws.y+e.clientY-ds.y)+'px';
+      win.style.transform='none';
+    }
+    if(resizing){
+      const r=win.getBoundingClientRect();
+      win.style.width=Math.max(600, e.clientX-r.left)+'px';
+      win.style.height=Math.max(300, e.clientY-r.top)+'px';
+    }
+  });
+  window.addEventListener('mouseup', ()=>{ dragging=false; resizing=false; });
+  $('#resize-handle').addEventListener('mousedown', e=>{ resizing=true; dragging=false; e.preventDefault(); e.stopPropagation(); });
+})();
+
+/* ---------------- keybind list drag (whole widget is a handle) ---------------- */
+(function(){
+  const widget = $('#kb-list');
+  let drag=false, ds=null, ws=null;
+  widget.addEventListener('mousedown', e=>{
+    if(e.button!==0) return;
+    drag=true; ds={x:e.clientX,y:e.clientY};
+    const r=widget.getBoundingClientRect(); ws={x:r.left,y:r.top}; e.preventDefault();
+  });
+  window.addEventListener('mousemove', e=>{
+    if(drag){ widget.style.left=(ws.x+e.clientX-ds.x)+'px'; widget.style.top=(ws.y+e.clientY-ds.y)+'px'; }
+  });
+  window.addEventListener('mouseup', ()=>drag=false);
+})();
+
+/* ---------------- watermark (fps + ping) ---------------- */
+(function(){
+  const wm = $('#watermark');
+  let frames=0, last=performance.now(), ping=14;
+  setInterval(()=>{ ping = Math.max(8, Math.min(80, ping + Math.round((Math.random()-0.5)*6))); }, 800);
+  function loop(now){
+    frames++;
+    if(now - last >= 500){
+      const fps = Math.round(frames * 1000 / (now - last));
+      frames = 0; last = now;
+      wm.textContent = `overtonight.ovx  |  ${fps} fps  |  ${ping} ms`;
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* ---------------- configs (localStorage) ---------------- */
+function listConfigs(){
+  try{ return Object.keys(JSON.parse(localStorage.getItem('primalui.configs')||'{}')).sort(); }
+  catch{ return []; }
+}
+function saveConfig(name){
+  const all = JSON.parse(localStorage.getItem('primalui.configs')||'{}');
+  const data = {};
+  for(const [flag, f] of Object.entries(state.flags)) data[flag] = {type:f.type, value:f.get()};
+  all[name] = data;
+  localStorage.setItem('primalui.configs', JSON.stringify(all));
+}
+function loadConfig(name){
+  const all = JSON.parse(localStorage.getItem('primalui.configs')||'{}');
+  const data = all[name];
+  if(!data) return false;
+  for(const [flag, entry] of Object.entries(data)){
+    const f = state.flags[flag];
+    if(f) f.set(entry.value);
+  }
+  return true;
+}
+function deleteConfig(name){
+  const all = JSON.parse(localStorage.getItem('primalui.configs')||'{}');
+  if(!(name in all)) return false;
+  delete all[name];
+  localStorage.setItem('primalui.configs', JSON.stringify(all));
+  return true;
+}
+
+/* ---------------- boot ---------------- */
+rebuildKeybindList();
+(function autoload(){
+  const name = localStorage.getItem('primalui.autoload');
+  if(name && loadConfig(name)){
+    setTimeout(()=>notify({title:'Configs', text:`Auto-loaded '${name}'`, type:'info'}), 600);
+  }
+})();
+setTimeout(()=>notify({
+  title:'overtonight.ovx',
+  text:'Loaded successfully! Press [Insert] to toggle the menu.',
+  type:'success', duration:5
+}), 300);
+</script>
+</body>
+</html>
