@@ -137,7 +137,11 @@ local FONT_REGISTRY = {
     { Name = "Inconsolata",   Id = "rbxasset://fonts/families/Inconsolata.json" },
 }
 
-local FONT         = Font.new(FONT_REGISTRY[1].Id) -- current font (mutable, see ui:SetFont)
+local FONT         = nil -- current font (mutable, see ui:SetFont)
+do
+    local ok, f = pcall(Font.new, FONT_REGISTRY[1].Id)
+    FONT = (ok and f) or Font.default
+end
 local FONT_CACHE   = {}                            -- name -> Font object
 local TEXT_OBJECTS = setmetatable({}, { __mode = "k" }) -- weak: dead guis clean themselves up
 
@@ -485,7 +489,11 @@ function ui:Notify(options)
     local viewport  = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1920, 1080)
     local maxWidth  = math.clamp(math.floor(viewport.X * 0.22), 140, 230)
     local longest   = (title and #title > #text) and title or text
-    local textWidth = TextService:GetTextSize(longest, 12, FONT, Vector2.new(10000, 10000)).X
+    -- some executors' Font objects fail GetTextSize's cast -> fall back to an estimate
+    local okSize, measured = pcall(function()
+        return TextService:GetTextSize(longest, 12, FONT, Vector2.new(10000, 10000))
+    end)
+    local textWidth = (okSize and measured and measured.X) or (#longest * 7)
     local width     = math.clamp(math.ceil(textWidth) + 24, 118, maxWidth)
     local height    = hasBoth and 38 or 22
 
