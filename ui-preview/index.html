@@ -144,11 +144,11 @@
   }
   .toggle-row.on .toggle-box{
     border-color:var(--accent);
-    box-shadow:0 0 7px rgba(91,134,198,.8), 0 0 3px rgba(91,134,198,.45); /* glow while on */
+    box-shadow:0 0 7px color-mix(in srgb, var(--accent) 80%, transparent), 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); /* glow while on */
   }
   .toggle-fill{
     position:absolute; inset:0; opacity:0; transition:opacity .12s ease;
-    background:linear-gradient(180deg, #7ba0d8 0%, var(--accent) 45%, #42618f 100%);
+    background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, white) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 68%, black) 100%);
   }
   .toggle-row.on .toggle-fill{ opacity:1; }
   .toggle-label{
@@ -199,7 +199,7 @@
   }
   .slider-fill{
     position:absolute; left:0; top:0; bottom:0; width:8%;
-    background:linear-gradient(180deg, #7ba0d8 0%, var(--accent) 45%, #42618f 100%);
+    background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, white) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 68%, black) 100%);
   }
 
   /* ============ BUTTON ============ */
@@ -1075,6 +1075,38 @@ makeTab('Settings', tab=>{
       const f = FONT_LIST.find(x=>x[0]===name);
       if(f) document.documentElement.style.setProperty('--font', f[1]);
     }});
+
+  // theme presets — mirror ui.Themes in PrimalUI.lua
+  const DARK_BASE = {
+    '--win-bg':'rgb(21,21,21)', '--holder-bg':'rgb(14,14,14)', '--el-bg':'rgb(19,19,19)',
+    '--toggle-bg':'rgb(18,18,18)', '--win-border':'rgb(29,29,29)', '--el-border':'rgb(30,30,30)',
+    '--txt-on':'rgb(255,255,255)', '--txt-off':'rgb(200,200,200)',
+  };
+  const LIGHT_BASE = {
+    '--win-bg':'rgb(226,226,230)', '--holder-bg':'rgb(238,238,242)', '--el-bg':'rgb(233,233,237)',
+    '--toggle-bg':'rgb(236,236,239)', '--win-border':'rgb(198,198,204)', '--el-border':'rgb(203,203,209)',
+    '--txt-on':'rgb(28,28,32)', '--txt-off':'rgb(95,95,100)',
+  };
+  const THEME_PRESETS = {
+    'Default Blue': {accent:'rgb(91,134,198)'},
+    'Violet':       {accent:'rgb(150,100,210)'},
+    'Emerald':      {accent:'rgb(95,185,120)'},
+    'Crimson':      {accent:'rgb(205,85,90)'},
+    'Aqua':         {accent:'rgb(85,185,205)'},
+    'Amber':        {accent:'rgb(215,165,85)'},
+    'Rose':         {accent:'rgb(220,105,165)'},
+    'Mono':         {accent:'rgb(200,200,200)'},
+    'Light':        {accent:'rgb(91,134,198)', light:true},
+  };
+  function setTheme(name){
+    const p = THEME_PRESETS[name];
+    if(!p) return;
+    const r = document.documentElement.style;
+    for(const [k,v] of Object.entries(p.light ? LIGHT_BASE : DARK_BASE)) r.setProperty(k, v);
+    r.setProperty('--accent', p.accent);
+  }
+  makeDropdown(menu, {title:'UI Theme', options:Object.keys(THEME_PRESETS), def:'Default Blue',
+    flag:'UITheme', onchange:setTheme});
 
   makeButton(menu, {title:'Unload Menu', onclick:()=>{
     $('#ui-window').classList.add('menu-hidden');

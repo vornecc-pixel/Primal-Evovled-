@@ -46,6 +46,77 @@ local THEME = {
 }
 
 --==================================================
+-- Theme presets
+-- Any element created with a THEME color is auto-bound to that
+-- role (see create()), so presets reskin the whole UI live —
+-- including elements added to the library later.
+--==================================================
+local THEME_DEFAULTS = {}
+for k, v in pairs(THEME) do THEME_DEFAULTS[k] = v end
+
+ui.ThemeName = "Default Blue"
+ui.ThemeHooks = {} -- stateful elements register refresh callbacks here
+
+ui.Themes = {
+    ["Default Blue"] = {},
+    ["Violet"]  = { Accent = Color3.fromRGB(150, 100, 210) },
+    ["Emerald"] = { Accent = Color3.fromRGB(95, 185, 120) },
+    ["Crimson"] = { Accent = Color3.fromRGB(205, 85, 90) },
+    ["Aqua"]    = { Accent = Color3.fromRGB(85, 185, 205) },
+    ["Amber"]   = { Accent = Color3.fromRGB(215, 165, 85) },
+    ["Rose"]    = { Accent = Color3.fromRGB(220, 105, 165) },
+    ["Mono"]    = { Accent = Color3.fromRGB(200, 200, 200) },
+    ["Light"]   = {
+        WindowBg      = Color3.fromRGB(226, 226, 230),
+        HolderBg      = Color3.fromRGB(238, 238, 242),
+        ElementBg     = Color3.fromRGB(233, 233, 237),
+        ToggleBg      = Color3.fromRGB(236, 236, 239),
+        Border        = Color3.fromRGB(198, 198, 204),
+        ElementBorder = Color3.fromRGB(203, 203, 209),
+        TextOn        = Color3.fromRGB(28, 28, 32),
+        TextOff       = Color3.fromRGB(95, 95, 100),
+    },
+}
+ui.ThemeOrder = { "Default Blue", "Violet", "Emerald", "Crimson", "Aqua", "Amber", "Rose", "Mono", "Light" }
+
+-- obj -> { {role=..., prop=...}, ... } (weak keys: dead guis clean up)
+local THEME_OBJECTS = setmetatable({}, { __mode = "k" })
+
+local function bindThemeRole(obj, prop, role)
+    THEME_OBJECTS[obj] = THEME_OBJECTS[obj] or {}
+    table.insert(THEME_OBJECTS[obj], { role = role, prop = prop })
+end
+
+function ui:ListThemes()
+    local names = {}
+    for _, name in ipairs(self.ThemeOrder) do table.insert(names, name) end
+    return names
+end
+
+function ui:AddTheme(name, preset)
+    if not self.Themes[name] then table.insert(self.ThemeOrder, name) end
+    self.Themes[name] = preset
+    if self.ThemesChanged then self.ThemesChanged() end
+end
+
+function ui:SetTheme(name)
+    local preset = self.Themes[name]
+    if not preset then return false end
+    self.ThemeName = name
+    for role in pairs(THEME_DEFAULTS) do
+        THEME[role] = preset[role] or THEME_DEFAULTS[role]
+    end
+    for obj, bindings in pairs(THEME_OBJECTS) do
+        for _, b in ipairs(bindings) do
+            pcall(function() obj[b.prop] = THEME[b.role] end)
+        end
+    end
+    for _, hook in ipairs(self.ThemeHooks) do pcall(hook) end
+    self:RefreshKeybindList()
+    return true
+end
+
+--==================================================
 -- Font system: built-in families + downloadable custom fonts.
 -- Every text element created via create() is auto-registered,
 -- so ui:SetFont() reskins the whole UI live — including
@@ -177,6 +248,18 @@ local function create(class, props)
     end
     for prop, value in pairs(props) do
         instance[prop] = value
+    end
+    -- auto theme binding: any Color3 property matching a THEME role color
+    -- is bound to that role so ui:SetTheme() recolors it live
+    for prop, value in pairs(props) do
+        if typeof(value) == "Color3" then
+            for role, roleColor in pairs(THEME) do
+                if value == roleColor then
+                    bindThemeRole(instance, prop, role)
+                    break
+                end
+            end
+        end
     end
     return instance
 end
@@ -395,7 +478,8 @@ function ui:Notify(options)
     local text     = options.Text or ""
     local duration = options.Duration or 3
     local nType    = options.Type or "info"
-    local color    = NOTIF_COLORS[nType] or THEME.Accent
+    -- "info" bars follow the current accent so themes apply to notifications too
+    local color    = (nType == "info") and THEME.Accent or (NOTIF_COLORS[nType] or THEME.Accent)
     local hasBoth  = title and title ~= "" and text ~= ""
 
     -- measure content -> card is only as wide as it needs to be,
@@ -576,6 +660,14 @@ local function createKeybindHandler(keybindButton, options)
             createOption("Toggle", "Toggle")
             createOption("Hold", "Hold")
             createOption("Always", "Always")
+
+            table.insert(ui.ThemeHooks, function()
+                for _, child in ipairs(modeWindow:GetChildren()) do
+                    if child:IsA("TextButton") then
+                        child.TextColor3 = child.Text == bindType and THEME.TextOn or THEME.TextOff
+                    end
+                end
+            end)
         end
         modeWindow.Visible = not modeWindow.Visible
         if modeWindow.Visible then ui:AnimateIn(modeWindow) end
@@ -1252,6 +1344,10 @@ function ui:Window(options)
 
         tabButton.MouseButton1Click:Connect(function() switchTab(tab) end)
 
+        table.insert(ui.ThemeHooks, function()
+            tabButton.TextColor3 = tab.active and THEME.TextOn or THEME.TextOff
+        end)
+
         if #window.tabs == 0 then
             tab.active = true
             window.activeTab = tab
@@ -1407,6 +1503,9 @@ function ui:Window(options)
                 end)
 
                 attachTooltip(toggleButton, options.tooltip)
+                table.insert(ui.ThemeHooks, function()
+                    titleLabel.TextColor3 = toggle.state and THEME.TextOn or THEME.TextOff
+                end)
                 registerFlag(options.flag, "Toggle",
                     function() return toggle.state end,
                     function(v) toggle:Set(not not v, true) end)
@@ -1501,6 +1600,10 @@ function ui:Window(options)
                 buttonElement.MouseButton1Click:Connect(function() task.spawn(button.callback) end)
                 buttonElement.MouseEnter:Connect(function() tween(buttonElement, TweenInfo.new(0.1), { TextColor3 = THEME.TextOn }) end)
                 buttonElement.MouseLeave:Connect(function() tween(buttonElement, TweenInfo.new(0.1), { TextColor3 = THEME.TextOff }) end)
+
+                table.insert(ui.ThemeHooks, function()
+                    buttonElement.TextColor3 = THEME.TextOff
+                end)
 
                 attachTooltip(buttonElement, options.tooltip)
                 indexElement(buttonFrame, button.title)
@@ -1751,6 +1854,16 @@ function ui:Window(options)
                 function dropdown:Get() return valueLabel.Text end
                 function dropdown:RefreshOptions(newOptions) refreshOptions(newOptions, valueLabel.Text) end
 
+                table.insert(ui.ThemeHooks, function()
+                    valueLabel.TextColor3 = THEME.TextOff
+                    iconLabel.TextColor3 = THEME.TextOff
+                    for _, child in ipairs(dropdownContent:GetChildren()) do
+                        if child:IsA("TextButton") then
+                            child.OptionName.TextColor3 = child.OptionName.Text == valueLabel.Text and THEME.TextOn or THEME.TextOff
+                        end
+                    end
+                end)
+
                 dropdownButton.MouseButton1Click:Connect(function()
                     dropdown.open = not dropdown.open
                     dropdownContent.Visible = dropdown.open
@@ -1881,6 +1994,16 @@ function ui:Window(options)
                 end
 
                 function multidropdown:Get() return multidropdown.selected end
+
+                table.insert(ui.ThemeHooks, function()
+                    valueLabel.TextColor3 = THEME.TextOff
+                    iconLabel.TextColor3 = THEME.TextOff
+                    for _, child in ipairs(mdContent:GetChildren()) do
+                        if child:IsA("TextButton") then
+                            child.OptionName.TextColor3 = table.find(multidropdown.selected, child.OptionName.Text) and THEME.TextOn or THEME.TextOff
+                        end
+                    end
+                end)
 
                 mdButton.MouseButton1Click:Connect(function()
                     multidropdown.open = not multidropdown.open
@@ -2318,6 +2441,15 @@ local fontDropdown = menuSec:Dropdown({ title = "UI Font", options = ui:ListFont
 
 ui.FontsChanged = function()
     fontDropdown:RefreshOptions(ui:ListFonts())
+end
+
+-- Theme preset picker
+local themeDropdown = menuSec:Dropdown({ title = "UI Theme", options = ui:ListThemes(), default = "Default Blue",
+    flag = "UITheme",
+    callback = function(name) ui:SetTheme(name) end })
+
+ui.ThemesChanged = function()
+    themeDropdown:RefreshOptions(ui:ListThemes())
 end
 
 -- Custom fonts hosted in the repo (downloaded once, cached under overtonight.ovx/Fonts)
