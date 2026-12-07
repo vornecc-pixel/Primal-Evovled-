@@ -55,6 +55,10 @@ local CFG = {
 	SyncCam = true,             -- rewrite the packet camera look/dist so they agree with the new direction
 	GunSpeed = nil,             -- studs/s for FireGun; nil = hitscan (only latency lead). UNKNOWN
 	ShowFOV = true, ShowSnapline = true, ShowPredicted = true,
+	CustomCrosshair = true,      -- drawn crosshair in the logo purple
+	CrosshairFollowMouse = true, -- crosshair + FOV anchor track the cursor (centre when locked)
+	CrosshairSize = 9,           -- line length, px
+	CrosshairGap = 5,            -- gap from the aim point, px
 	FlashSeconds = 0.4,
 	Debug = true,
 	-- Head calibration (shared with the feature layer so aim, snapline and ESP all land on one point)
@@ -124,6 +128,36 @@ local statusText = draw("Text")
 if statusText then statusText.Size = 14 statusText.Center = true statusText.Outline = true statusText.Visible = false end
 
 local YELLOW, RED, GREEN, WHITE = Color3.fromRGB(255, 200, 60), Color3.fromRGB(255, 90, 90), Color3.fromRGB(80, 255, 120), Color3.fromRGB(255, 255, 255)
+local PURPLE = Color3.fromRGB(168, 85, 247) -- logo purple: crosshair + FOV ring
+local PURPLE_DARK = Color3.fromRGB(26, 10, 40) -- crosshair underlay for contrast
+
+-- Aim anchor: follows the mouse cursor (PlayerMouse is viewport-space, so it stays
+-- aligned with the ESP / snapline / FOV drawing space). With a locked cursor
+-- (shift-lock / first person) the mouse IS the screen centre, so nothing changes there.
+local playerMouse = LP:GetMouse()
+local function aimPoint(vp)
+	if CFG.CrosshairFollowMouse then
+		return Vector2.new(playerMouse.X, playerMouse.Y)
+	end
+	return Vector2.new(vp.X / 2, vp.Y / 2)
+end
+
+-- Custom crosshair (logo purple, dark underlay so it reads on bright terrain)
+local xhUnder, xhCore = {}, {}
+for i = 1, 4 do
+	local u = draw("Line")
+	if u then u.Thickness = 4 u.Color = PURPLE_DARK u.Visible = false end
+	xhUnder[i] = u
+	local c = draw("Line")
+	if c then c.Thickness = 2 c.Color = PURPLE c.Visible = false end
+	xhCore[i] = c
+end
+local xhDotU = draw("Circle")
+if xhDotU then xhDotU.Filled = true xhDotU.Radius = 3 xhDotU.Color = PURPLE_DARK xhDotU.Visible = false end
+local xhDot = draw("Circle")
+if xhDot then xhDot.Filled = true xhDot.Radius = 1.5 xhDot.Color = PURPLE xhDot.Visible = false end
+local xhRing = draw("Circle")
+if xhRing then xhRing.Filled = false xhRing.Thickness = 1 xhRing.Radius = 13 xhRing.Color = PURPLE xhRing.Transparency = 0.75 xhRing.Visible = false end
 
 -- Target tracking ---------------------------------------------------------------------------------------------
 local creatureCache, creatureCacheAt = {}, 0
@@ -392,7 +426,7 @@ local function scan()
 	end
 	STATE.lastScan = now
 	local vp = cam.ViewportSize
-	local centre = Vector2.new(vp.X / 2, vp.Y / 2)
+	local centre = aimPoint(vp) -- crosshair anchor: mouse cursor (or screen centre when locked)
 	local camPos = cam.CFrame.Position
 	local prev = STATE.target and STATE.target.model
 	local best, bestScore, prevEntry = nil, math.huge, nil
@@ -480,7 +514,7 @@ local function scan()
 		fovCircle.Visible = on and CFG.ShowFOV
 		fovCircle.Position = centre
 		fovCircle.Radius = CFG.FOVPixels
-		fovCircle.Color = WHITE
+		fovCircle.Color = PURPLE
 	end
 	if targetDot then
 		targetDot.Visible = on and best ~= nil
@@ -676,6 +710,32 @@ table.insert(STATE.conns, RunService.RenderStepped:Connect(function()
 		STATE.target = nil
 		if CFG.Debug then warn("[PSA] scan: " .. tostring(err)) end
 	end
+end))
+
+-- Custom crosshair: every render frame (cheap — fixed pool of drawings), always
+-- anchored at the aim point so it doubles as a "this is where shots go" indicator.
+table.insert(STATE.conns, RunService.RenderStepped:Connect(function()
+	if STATE.unloaded then return end
+	local on = CFG.CustomCrosshair
+	local cam = workspace.CurrentCamera
+	if not cam then on = false end
+	local p = cam and aimPoint(cam.ViewportSize) or Vector2.new()
+	local gap, len = CFG.CrosshairGap, CFG.CrosshairSize
+	for i = 1, 4 do
+		local u, c = xhUnder[i], xhCore[i]
+		if u and c then
+			local a, b
+			if i == 1 then a, b = Vector2.new(p.X, p.Y - gap), Vector2.new(p.X, p.Y - gap - len)
+			elseif i == 2 then a, b = Vector2.new(p.X, p.Y + gap), Vector2.new(p.X, p.Y + gap + len)
+			elseif i == 3 then a, b = Vector2.new(p.X - gap, p.Y), Vector2.new(p.X - gap - len, p.Y)
+			else a, b = Vector2.new(p.X + gap, p.Y), Vector2.new(p.X + gap + len, p.Y) end
+			u.From, u.To, u.Visible = a, b, on
+			c.From, c.To, c.Visible = a, b, on
+		end
+	end
+	if xhDotU then xhDotU.Position = p xhDotU.Visible = on end
+	if xhDot then xhDot.Position = p xhDot.Visible = on end
+	if xhRing then xhRing.Position = p xhRing.Visible = on end
 end))
 
 table.insert(STATE.conns, UserInputService.InputBegan:Connect(function(input, processed)
@@ -1116,7 +1176,7 @@ local fovCircle = makeDrawing("Circle")
 if fovCircle then
 	fovCircle.Thickness = 1
 	fovCircle.Filled = false
-	fovCircle.Color = Color3.fromRGB(255, 255, 255)
+	fovCircle.Color = Color3.fromRGB(168, 85, 247) -- logo purple, matches the PSA crosshair
 	fovCircle.Transparency = 0.6
 	fovCircle.Visible = false
 end
@@ -2993,6 +3053,11 @@ espTab:CreateToggle({ name = "Tracers", value = CFG.EspTracers, callback = funct
 local combatTab = window:CreateTab({ name = "Combat" })
 combatTab:CreateDivider({ text = "Ranged Silent Aim (PSA engine only)" })
 combatTab:CreateToggle({ name = "Silent Aim", value = PSA_CFG.Enabled, callback = function(v) PSA_CFG.Enabled = v end })
+combatTab:CreateDivider({ text = "Custom Crosshair" })
+combatTab:CreateToggle({ name = "Custom Crosshair", value = PSA_CFG.CustomCrosshair, callback = function(v) PSA_CFG.CustomCrosshair = v end })
+combatTab:CreateToggle({ name = "Crosshair Follows Mouse", value = PSA_CFG.CrosshairFollowMouse, callback = function(v) PSA_CFG.CrosshairFollowMouse = v end })
+combatTab:CreateSlider({ name = "Crosshair Size", range = { 4, 24 }, increment = 1, value = PSA_CFG.CrosshairSize, suffix = "px", callback = function(v) PSA_CFG.CrosshairSize = v end })
+combatTab:CreateSlider({ name = "Crosshair Gap", range = { 0, 16 }, increment = 1, value = PSA_CFG.CrosshairGap, suffix = "px", callback = function(v) PSA_CFG.CrosshairGap = v end })
 combatTab:CreateDropdown({ name = "Target Filter", options = { "Both", "Players", "Creatures" }, value = PSA_CFG.Targets, callback = function(v) PSA_CFG.Targets = v end })
 combatTab:CreateToggle({ name = "Aim Head (creatures)", value = PSA_CFG.HeadAim, callback = function(v) PSA_CFG.HeadAim = v end })
 combatTab:CreateToggle({ name = "Predict Moving Targets", value = PSA_CFG.Lead, callback = function(v) PSA_CFG.Lead = v end })
@@ -3517,7 +3582,7 @@ local function updateCreatureHud(cam: Camera, vp: Vector2)
 	-- FOV aware: the card is part of the aim overlay, so it only exists while the creature is
 	-- inside the circle the shot engine is actually willing to redirect toward.
 	if CFG.CreatureHudFov then
-		local centre2 = Vector2.new(vp.X * 0.5, vp.Y * 0.5)
+		local centre2 = aimPoint(vp)
 		if (Vector2.new(sp.X, sp.Y) - centre2).Magnitude > PSA_CFG.FOVPixels then
 			hideHud()
 			return
