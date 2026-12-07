@@ -332,6 +332,11 @@ local function attachSettings()
 			tab:CreateDropdown({ name = "UI Font", options = fonts, value = fonts[1], callback = function(v) pcall(ui.SetFont, ui, v) end })
 		end
 	end
+	tab:CreateDivider({ text = "HUD Overlays" })
+	tab:CreateButton({ name = "Reset HUD Positions", callback = function()
+		if ui then pcall(function() ui:ResetHudPositions() end) end
+		say("HUD overlay positions reset to defaults")
+	end })
 	tab:CreateButton({ name = "Print Shot Report (bow / server check)", callback = function()
 		local PE = GENV.PE_Features
 		print("[PE] " .. (PE and PE.Report() or "PE_Features not running"))

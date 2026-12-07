@@ -299,7 +299,7 @@ local NUMBER_KEYS = {
 
 -- generic widget dragging: drags from ANY non-interactive spot on the handle
 -- (interactive controls sink the click -> gameProcessed -> no drag)
-local function makeDraggable(frame, handle)
+local function makeDraggable(frame, handle, onDragEnd)
     handle = handle or frame
     local dragging, dragStart, startPos = false, nil, nil
     ui:Connect(UserInputService.InputBegan, function(input, gameProcessed)
@@ -319,8 +319,9 @@ local function makeDraggable(frame, handle)
         end
     end)
     ui:Connect(UserInputService.InputEnded, function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 and dragging then
             dragging = false
+            if onDragEnd then onDragEnd() end
         end
     end)
 end
@@ -739,6 +740,56 @@ function ui:ListConfigs()
     return fs_list()
 end
 
+-- HUD overlay panels (watermark, keybind list, creature/player cards...).
+-- Registered panels are draggable and their positions ride along inside
+-- every config file (under "__hud"), and are auto-saved on every move.
+ui.HudPanels    = {} -- id -> { frame = GuiObject, default = UDim2 }
+ui.HudPositions = {} -- id -> { xScale, xOffset, yScale, yOffset } (JSON-safe)
+
+function ui:RegisterHudPanel(id, frame, handle)
+    if typeof(id) ~= "string" or typeof(frame) ~= "Instance" then return end
+    self.HudPanels[id] = { frame = frame, default = frame.Position }
+    local p = self.HudPositions[id]
+    if p and #p == 4 then -- a config was loaded before this panel existed
+        frame.Position = UDim2.new(p[1], p[2], p[3], p[4])
+    end
+    makeDraggable(frame, handle, function() self:_OnHudMoved(id) end)
+end
+
+function ui:_ApplyHudPositions()
+    for id, p in pairs(self.HudPositions) do
+        local entry = self.HudPanels[id]
+        if entry and #p == 4 and entry.frame and entry.frame.Parent then
+            entry.frame.Position = UDim2.new(p[1], p[2], p[3], p[4])
+        end
+    end
+end
+
+function ui:_OnHudMoved(id)
+    local entry = self.HudPanels[id]
+    if not entry or not entry.frame or not entry.frame.Parent then return end
+    local pos = entry.frame.Position
+    self.HudPositions[id] = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+    -- "config always saves where HUD are placed": persist immediately
+    local name = self.ActiveConfig
+    if not name or name == "" then
+        name = "default"
+        self.ActiveConfig = name
+        local al = self:GetAutoload()
+        if not al or al == "" then self:SetAutoload(name) end -- bring it back next session
+    end
+    pcall(function() self:SaveConfig(name) end)
+end
+
+function ui:ResetHudPositions()
+    table.clear(self.HudPositions)
+    for _, entry in pairs(self.HudPanels) do
+        if entry.frame and entry.frame.Parent then entry.frame.Position = entry.default end
+    end
+    local name = self.ActiveConfig
+    if name and name ~= "" then pcall(function() self:SaveConfig(name) end) end
+end
+
 function ui:SaveConfig(name)
     if not name or name == "" then name = "default" end
     local data = {}
@@ -746,7 +797,9 @@ function ui:SaveConfig(name)
         local ok, value = pcall(el.Serialize)
         if ok then data[flag] = { Type = el.Type, Value = value } end
     end
+    data.__hud = self.HudPositions -- HUD overlay placement rides along in every config
     local ok = fs_write(self.ConfigFolder .. "/" .. name .. ".json", HttpService:JSONEncode(data))
+    if ok then self.ActiveConfig = name end
     return ok
 end
 
@@ -761,6 +814,13 @@ function ui:LoadConfig(name, silent)
             pcall(el.Apply, entry.Value)
         end
     end
+    if typeof(data.__hud) == "table" then
+        for id, p in pairs(data.__hud) do
+            if typeof(p) == "table" and #p == 4 then self.HudPositions[id] = p end
+        end
+        self:_ApplyHudPositions()
+    end
+    self.ActiveConfig = name
     return true
 end
 
@@ -873,18 +933,42 @@ function ui:SetAsciiBackground(state)
 end
 
 --==================================================
+-- HUD overlay style — matches the creature/dino ESP card:
+-- translucent dark-teal panel, 1px teal stroke, corner brackets.
+-- Deliberately NOT theme-bound: HUD keeps the in-game look.
+--==================================================
+local HUD_PANEL  = Color3.fromRGB(6, 38, 43)
+local HUD_ACCENT = Color3.fromRGB(0, 146, 138)
+local HUD_HI     = Color3.fromRGB(0, 190, 176)
+
+local function hudStyleFrame(frame)
+    frame.BackgroundColor3 = HUD_PANEL
+    frame.BackgroundTransparency = 0.28
+    frame.BorderSizePixel = 0
+    create("UIStroke", { Parent = frame, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Color = HUD_ACCENT, Thickness = 1 })
+    for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
+        for _, dims in ipairs({ { 14, 2 }, { 2, 14 } }) do
+            create("Frame", {
+                Parent = frame, BorderSizePixel = 0, BackgroundColor3 = HUD_ACCENT,
+                AnchorPoint = Vector2.new(c[1], c[2]), Position = UDim2.new(c[1], 0, c[2], 0),
+                Size = UDim2.fromOffset(dims[1], dims[2]),
+            })
+        end
+    end
+end
+
+--==================================================
 -- Keybind list widget
 --==================================================
 function ui:_BuildKeybindList(screenGui)
     local frame = create("Frame", {
         Name = "KeybindList",
         Parent = screenGui,
-        BackgroundColor3 = THEME.WindowBg,
-        BorderColor3 = THEME.Border,
         Size = UDim2.new(0, 190, 0, 24),
         Position = UDim2.new(0, 16, 0.35, 0),
     })
-    create("UIStroke", { Parent = frame, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(0,0,0) })
+    hudStyleFrame(frame)
 
     local title = create("TextLabel", {
         Name = "Title",
@@ -893,17 +977,18 @@ function ui:_BuildKeybindList(screenGui)
         Size = UDim2.new(1, 0, 0, 20),
         FontFace = FONT,
         TextSize = 12,
-        TextColor3 = THEME.TextOn,
-        Text = "Keybinds",
+        TextColor3 = HUD_HI,
+        Text = "KEYBINDS",
     })
 
     create("Frame", {
         Name = "Accent",
         Parent = frame,
         BorderSizePixel = 0,
-        BackgroundColor3 = THEME.Accent,
-        Size = UDim2.new(1, 0, 0, 1),
-        Position = UDim2.new(0, 0, 0, 20),
+        BackgroundColor3 = HUD_ACCENT,
+        BackgroundTransparency = 0.45,
+        Size = UDim2.new(1, -20, 0, 1),
+        Position = UDim2.new(0, 10, 0, 20),
     })
 
     local rows = create("Frame", {
@@ -915,7 +1000,7 @@ function ui:_BuildKeybindList(screenGui)
     })
     create("UIListLayout", { Parent = rows, SortOrder = Enum.SortOrder.LayoutOrder })
 
-    makeDraggable(frame) -- whole widget is a drag handle (labels don't sink input)
+    ui:RegisterHudPanel("keybinds", frame) -- draggable + position saved to config
 
     self.KeybindListFrame = frame
     self.KeybindListRows  = rows
@@ -991,15 +1076,14 @@ function ui:_BuildWatermark(screenGui, text)
     local frame = create("Frame", {
         Name = "Watermark",
         Parent = screenGui,
-        BackgroundColor3 = THEME.WindowBg,
-        BorderColor3 = THEME.Border,
         AutomaticSize = Enum.AutomaticSize.X,
         Size = UDim2.new(0, 0, 0, 20),
         Position = UDim2.new(0, 16, 0, 16),
     })
-    create("UIStroke", { Parent = frame, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(0,0,0) })
+    hudStyleFrame(frame)
     create("Frame", {
-        Parent = frame, BorderSizePixel = 0, BackgroundColor3 = THEME.Accent,
+        Parent = frame, BorderSizePixel = 0, BackgroundColor3 = HUD_ACCENT,
+        BackgroundTransparency = 0.45,
         Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0, -1),
     })
 
@@ -1031,6 +1115,7 @@ function ui:_BuildWatermark(screenGui, text)
     end)
 
     self.WatermarkFrame = frame
+    ui:RegisterHudPanel("watermark", frame) -- draggable + position saved to config
 end
 
 function ui:SetWatermarkVisible(state)

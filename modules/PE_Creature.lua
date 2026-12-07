@@ -722,6 +722,7 @@ function CE.NewCard()
 	end
 	function C:Hide() panel.Visible = false end
 	function C:Destroy() gui:Destroy() end
+	C.Panel = panel -- exposed so the UI library can make it draggable + persist its position
 	return C
 end
 
@@ -755,6 +756,11 @@ end
 
 CE.Card = CE.NewCard()
 CE.CardObj = CE.Card
+-- register with the UI library (single-file build): drag anywhere + position persists in configs.
+-- __PE_UI is an upvalue in the bundle; plain nil when this file runs standalone.
+if __PE_UI and __PE_UI.RegisterHudPanel and CE.Card.Panel then
+	pcall(function() __PE_UI:RegisterHudPanel("creature_card", CE.Card.Panel) end)
+end
 CE:Start()
 GENV.PE_Creature = CE
 return CE

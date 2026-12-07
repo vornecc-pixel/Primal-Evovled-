@@ -311,6 +311,13 @@ function PP:Set(k, v)
 	return true
 end
 
+-- register HUD panels with the UI library (single-file build): drag anywhere + positions persist in configs.
+-- __PE_UI is an upvalue in the bundle; plain nil when this file runs standalone.
+if __PE_UI and __PE_UI.RegisterHudPanel then
+	pcall(function() __PE_UI:RegisterHudPanel("player_card", card) end)
+	pcall(function() __PE_UI:RegisterHudPanel("nearby_list", list) end)
+end
+
 function PP:Unload()
 	if self.Unloaded then return end
 	self.Unloaded = true
