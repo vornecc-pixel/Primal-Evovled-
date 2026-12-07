@@ -1131,6 +1131,9 @@ function ui:Unload()
         pcall(function() conn:Disconnect() end)
     end
     self.Connections = {}
+    -- hand the cursor back to the game (mouse-unlock loop is in Connections)
+    pcall(function() UserInputService.MouseBehavior = Enum.MouseBehavior.Default end)
+    pcall(function() UserInputService.MouseIconEnabled = true end)
     for _, gui in ipairs(self.Guis or {}) do
         pcall(function() gui:Destroy() end)
     end
@@ -1422,11 +1425,40 @@ function ui:Window(options)
         window.toggleKey = keyCode
     end
 
+    --------------------------------------------------
+    -- Free the mouse while the menu is open.
+    -- Shift-lock / first-person scripts re-lock the cursor every frame,
+    -- so it has to be forced on Heartbeat for as long as the UI is up,
+    -- then restored to whatever it was when the menu closes.
+    --------------------------------------------------
+    local mouseConn = nil
+    local savedBehavior, savedIcon = nil, nil
+    local function setMouseFree(free)
+        if free then
+            if mouseConn then return end
+            pcall(function()
+                savedBehavior = UserInputService.MouseBehavior
+                savedIcon = UserInputService.MouseIconEnabled
+            end)
+            mouseConn = ui:Connect(RunService.Heartbeat, function()
+                UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+                UserInputService.MouseIconEnabled = true
+            end)
+        else
+            if mouseConn then pcall(function() mouseConn:Disconnect() end) mouseConn = nil end
+            if savedBehavior then pcall(function() UserInputService.MouseBehavior = savedBehavior end) savedBehavior = nil end
+            if savedIcon ~= nil then pcall(function() UserInputService.MouseIconEnabled = savedIcon end) savedIcon = nil end
+        end
+    end
+
     function window:SetVisible(state)
         window.visible = state
         mainFrame.Visible = state -- ASCII bg is a child, hides with the window
+        setMouseFree(state)
         if state then ui:AnimateIn(mainFrame) end
     end
+
+    if window.visible then setMouseFree(true) end -- window starts open
 
     ui:Connect(UserInputService.InputBegan, function(input, gameProcessed)
         if gameProcessed or isTyping() then return end

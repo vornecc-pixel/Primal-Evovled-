@@ -1137,6 +1137,9 @@ function ui:Unload()
         pcall(function() conn:Disconnect() end)
     end
     self.Connections = {}
+    -- hand the cursor back to the game (mouse-unlock loop is in Connections)
+    pcall(function() UserInputService.MouseBehavior = Enum.MouseBehavior.Default end)
+    pcall(function() UserInputService.MouseIconEnabled = true end)
     for _, gui in ipairs(self.Guis or {}) do
         pcall(function() gui:Destroy() end)
     end
@@ -1428,11 +1431,40 @@ function ui:Window(options)
         window.toggleKey = keyCode
     end
 
+    --------------------------------------------------
+    -- Free the mouse while the menu is open.
+    -- Shift-lock / first-person scripts re-lock the cursor every frame,
+    -- so it has to be forced on Heartbeat for as long as the UI is up,
+    -- then restored to whatever it was when the menu closes.
+    --------------------------------------------------
+    local mouseConn = nil
+    local savedBehavior, savedIcon = nil, nil
+    local function setMouseFree(free)
+        if free then
+            if mouseConn then return end
+            pcall(function()
+                savedBehavior = UserInputService.MouseBehavior
+                savedIcon = UserInputService.MouseIconEnabled
+            end)
+            mouseConn = ui:Connect(RunService.Heartbeat, function()
+                UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+                UserInputService.MouseIconEnabled = true
+            end)
+        else
+            if mouseConn then pcall(function() mouseConn:Disconnect() end) mouseConn = nil end
+            if savedBehavior then pcall(function() UserInputService.MouseBehavior = savedBehavior end) savedBehavior = nil end
+            if savedIcon ~= nil then pcall(function() UserInputService.MouseIconEnabled = savedIcon end) savedIcon = nil end
+        end
+    end
+
     function window:SetVisible(state)
         window.visible = state
         mainFrame.Visible = state -- ASCII bg is a child, hides with the window
+        setMouseFree(state)
         if state then ui:AnimateIn(mainFrame) end
     end
+
+    if window.visible then setMouseFree(true) end -- window starts open
 
     ui:Connect(UserInputService.InputBegan, function(input, gameProcessed)
         if gameProcessed or isTyping() then return end
@@ -2781,6 +2813,18 @@ local function readInfo(model)
 end
 CE.ReadInfo = readInfo
 
+-- readInfo does ~12 attribute reads per call; caching it briefly keeps per-frame
+-- ESP smooth (positions still update every frame) without re-reading attributes
+-- for every creature on every render step.
+local infoCache = {} -- model -> { t = clock, info = info }
+local function infoFor(model, now)
+	local c = infoCache[model]
+	if c and now - c.t < 0.2 then return c.info end
+	local info = readInfo(model)
+	infoCache[model] = { t = now, info = info }
+	return info
+end
+
 -- World ESP ------------------------------------------------------------------------------------------------
 local SIGNS = {
 	Vector3.new(-1, -1, -1), Vector3.new(1, -1, -1), Vector3.new(1, 1, -1), Vector3.new(-1, 1, -1),
@@ -2973,6 +3017,12 @@ local function step()
 		creatureListAt = now
 		local f = workspace:FindFirstChild("BadWaveCreatures")
 		creatureList = f and f:GetChildren() or {}
+		-- drop info-cache entries for creatures that no longer exist
+		local alive = {}
+		for _, m in ipairs(creatureList) do alive[m] = true end
+		for m in pairs(infoCache) do
+			if not alive[m] then infoCache[m] = nil end
+		end
 	end
 	local camPos = cam.CFrame.Position
 	local vp = cam.ViewportSize
@@ -2981,7 +3031,7 @@ local function step()
 		local part = m.Parent and m:IsA("Model") and m:FindFirstChild("Hitbox")
 		if part and part:IsA("BasePart") then
 			local d = (part.Position - camPos).Magnitude
-			local info = readInfo(m)
+			local info = infoFor(m, now)
 			local want = (info.tamed and o.ShowTamed or (not info.tamed and o.ShowWild)) and (o.ShowDead or not info.dead)
 			if want and info.level >= o.MinLevel and (d <= o.MaxDistance or (info.alpha and o.AlphaAlways)) then
 				if not CE.Filter or CE.Filter(m, info) then

@@ -125,6 +125,18 @@ local function readInfo(model)
 end
 CE.ReadInfo = readInfo
 
+-- readInfo does ~12 attribute reads per call; caching it briefly keeps per-frame
+-- ESP smooth (positions still update every frame) without re-reading attributes
+-- for every creature on every render step.
+local infoCache = {} -- model -> { t = clock, info = info }
+local function infoFor(model, now)
+	local c = infoCache[model]
+	if c and now - c.t < 0.2 then return c.info end
+	local info = readInfo(model)
+	infoCache[model] = { t = now, info = info }
+	return info
+end
+
 -- World ESP ------------------------------------------------------------------------------------------------
 local SIGNS = {
 	Vector3.new(-1, -1, -1), Vector3.new(1, -1, -1), Vector3.new(1, 1, -1), Vector3.new(-1, 1, -1),
@@ -317,6 +329,12 @@ local function step()
 		creatureListAt = now
 		local f = workspace:FindFirstChild("BadWaveCreatures")
 		creatureList = f and f:GetChildren() or {}
+		-- drop info-cache entries for creatures that no longer exist
+		local alive = {}
+		for _, m in ipairs(creatureList) do alive[m] = true end
+		for m in pairs(infoCache) do
+			if not alive[m] then infoCache[m] = nil end
+		end
 	end
 	local camPos = cam.CFrame.Position
 	local vp = cam.ViewportSize
@@ -325,7 +343,7 @@ local function step()
 		local part = m.Parent and m:IsA("Model") and m:FindFirstChild("Hitbox")
 		if part and part:IsA("BasePart") then
 			local d = (part.Position - camPos).Magnitude
-			local info = readInfo(m)
+			local info = infoFor(m, now)
 			local want = (info.tamed and o.ShowTamed or (not info.tamed and o.ShowWild)) and (o.ShowDead or not info.dead)
 			if want and info.level >= o.MinLevel and (d <= o.MaxDistance or (info.alpha and o.AlphaAlways)) then
 				if not CE.Filter or CE.Filter(m, info) then
