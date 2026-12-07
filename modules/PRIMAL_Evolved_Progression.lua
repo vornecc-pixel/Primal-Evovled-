@@ -386,7 +386,10 @@ local function scan()
 	local cam = workspace.CurrentCamera
 	if not cam or not LP.Character then STATE.target = nil setVisible(false) return end
 	local now = os.clock()
-	if getgenv().PSA_PERF and now - (STATE.lastScan or 0) < 0.1 then return end
+	local minScanGap = if getgenv().PSA_PERF then 0.1 else 1 / 45 -- ~45 scans/s cap; redirects read the cached target
+	if now - (STATE.lastScan or 0) < minScanGap then
+		return
+	end
 	STATE.lastScan = now
 	local vp = cam.ViewportSize
 	local centre = Vector2.new(vp.X / 2, vp.Y / 2)
@@ -1079,11 +1082,20 @@ local function notify(title: string, content: string)
 	end
 end
 
+-- every suite connection is tracked so unload() actually disconnects them; before this,
+-- the render/heartbeat loops stayed live forever after "Unload Suite"
+local suiteConns: { RBXScriptConnection } = {}
 local function connectSignal(sig: RBXScriptSignal, fn: (...any) -> ()): RBXScriptConnection?
+	local c: RBXScriptConnection?
 	if type(LR_STATE) == "table" and type(LR_STATE.connect) == "function" then
-		return LR_STATE.connect(sig, fn)
+		c = LR_STATE.connect(sig, fn)
+	else
+		c = sig:Connect(fn)
 	end
-	return sig:Connect(fn)
+	if c then
+		table.insert(suiteConns, c)
+	end
+	return c
 end
 
 -- Pooled Drawing objects (viewport-aligned, no NumSides on Circles per Real spec)
@@ -2749,12 +2761,24 @@ end
 -- ========================== /New overlay systems =============================
 
 -- Unload / Cleanup
-local function unload()
+	local function unload()
 	if unloaded then
 		return
 	end
 	unloaded = true
 	hideAllDrawings()
+	for _, c in ipairs(suiteConns) do
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
+	table.clear(suiteConns)
+	if getgenv().__PSA_AFTER then
+		getgenv().__PSA_AFTER = nil
+	end
+	if getgenv().__HIT_PENDING then
+		getgenv().__HIT_PENDING = nil
+	end
 	if TR.folder and TR.folder.Parent then
 		pcall(function() TR.folder:Destroy() end)
 		TR.folder = nil

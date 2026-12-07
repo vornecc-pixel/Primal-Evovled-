@@ -159,11 +159,24 @@ function TabAPI:CreateCustom(height)
 	return f
 end
 
+-- Tab consolidation: Rayfield tab name -> { top-level tab, sub-page }.
+-- 6 top tabs instead of 9 overflowing ones; related suites share a tab as switchable sub-pages.
+local GROUP = {
+	["ESP & Radar"]     = { top = "ESP", sub = "ESP & Radar" },
+	["Creatures"]       = { top = "ESP", sub = "Creatures" },
+	["Players"]         = { top = "ESP", sub = "Players" },
+	["Combat"]          = { top = "Combat", sub = "Combat" },
+	["Player Exploits"] = { top = "Combat", sub = "Exploits" },
+	["Extra Modules"]   = { top = "Combat", sub = "Exploits" }, -- user: extra modules live under player exploits
+}
+
 local function getTab(name)
 	local t = Hub.tabs[name]
 	if t then return t end
-	local pt = window:Tab(name)
-	t = setmetatable({ pt = pt, rows = { 0, 0 }, cur = nil, curIdx = 1 }, TabAPI)
+	local g = GROUP[name]
+	local pt = window:Tab(g and g.top or name)
+	local st = pt:SubTab(g and g.sub or "Main")
+	t = setmetatable({ pt = st, rows = { 0, 0 }, cur = nil, curIdx = 1 }, TabAPI)
 	Hub.tabs[name] = t
 	return t
 end
@@ -388,6 +401,8 @@ function Hub.Unload()
 	end
 	local suite = GENV.BadWaveSuite
 	if suite and type(suite.unload) == "function" then pcall(suite.unload) end
+	local psa = GENV.PSA
+	if psa and type(psa.unload) == "function" then pcall(psa.unload) end -- aim engine: scan loop, hotkeys, redirect
 	GENV.PE_Hub = nil
 end
 

@@ -826,6 +826,13 @@ function ui:_BuildAsciiBackground(holder)
     local elapsed, ticks = 0, 0
     self:Connect(RunService.Heartbeat, function(dt)
         if not self.AsciiBgEnabled or not label.Visible then return end
+        -- no work while the window (or any ancestor) is hidden
+        local p = label.Parent
+        while p do
+            if p:IsA("GuiObject") and not p.Visible then return end
+            if p:IsA("LayerCollector") and not p.Enabled then return end
+            p = p.Parent
+        end
         elapsed += dt
         if elapsed < 1/7 then return end -- ~7 updates/sec
         elapsed = 0
@@ -1458,39 +1465,106 @@ function ui:Window(options)
         table.insert(window.tabs, tab)
 
         ------------------------------------------------
-        -- Section columns: each side is a scrollable vertical
-        -- stack of auto-height section cards (any number per tab)
+        -- Sub-tabs: named pages inside a tab, picked from a
+        -- slim bar under the tab bar. With a single sub-page
+        -- the bar stays hidden and the page fills the tab.
         ------------------------------------------------
-        tab.columns = {}
-        local function getColumn(side)
-            if tab.columns[side] then return tab.columns[side] end
-            local col = create("ScrollingFrame", {
-                Name = side .. "Column",
-                Parent = tab.content,
-                BackgroundTransparency = 1,
-                BorderSizePixel = 0,
-                AutomaticCanvasSize = Enum.AutomaticSize.Y,
-                CanvasSize = UDim2.new(),
-                ScrollBarThickness = 2,
-                ScrollBarImageColor3 = THEME.Accent,
-                ScrollingDirection = Enum.ScrollingDirection.Y,
-                Size = UDim2.new(0.5, -19, 1, -22),
-                Position = (side == "right") and UDim2.new(0.5, 7, 0, 11) or UDim2.new(0, 12, 0, 11),
-            })
-            create("UIListLayout", { Parent = col, Padding = UDim.new(0, 10),
-                SortOrder = Enum.SortOrder.LayoutOrder })
-            create("UIPadding", { Parent = col, PaddingBottom = UDim.new(0, 6) })
-            tab.columns[side] = col
-            return col
+        tab.subs = {}
+        tab.subOrder = 0
+
+        local subBar = create("Frame", {
+            Name = "SubTabBar", Parent = tab.content, BackgroundTransparency = 1,
+            Size = UDim2.new(1, -24, 0, 18), Position = UDim2.new(0, 12, 0, 4), Visible = false,
+        })
+        create("UIListLayout", { Parent = subBar, FillDirection = Enum.FillDirection.Horizontal,
+            Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder })
+
+        local subContainer = create("Frame", {
+            Name = "SubPages", Parent = tab.content, BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 1, 0), Position = UDim2.new(0, 0, 0, 0),
+        })
+
+        local function layoutSubs()
+            local many = tab.subOrder > 1
+            subBar.Visible = many
+            subContainer.Position = many and UDim2.new(0, 0, 0, 24) or UDim2.new(0, 0, 0, 0)
+            subContainer.Size     = many and UDim2.new(1, 0, 1, -24) or UDim2.new(1, 0, 1, 0)
         end
 
-        ------------------------------------------------
-        -- Section
-        ------------------------------------------------
-        function tab:Section(name, side)
+        function tab:SetSubTab(name)
+            local sub = tab.subs[name]
+            if not sub or tab.activeSub == sub then return end
+            if tab.activeSub then
+                tab.activeSub.page.Visible = false
+                tab.activeSub.button.TextColor3 = THEME.TextOff
+                tab.activeSub.underline.Visible = false
+            end
+            tab.activeSub = sub
+            sub.page.Visible = true
+            sub.button.TextColor3 = THEME.Accent
+            sub.underline.Visible = true
+            ui:AnimateIn(sub.page)
+        end
+
+        function tab:SubTab(name)
+            if tab.subs[name] then return tab.subs[name] end
+            tab.subOrder += 1
+            local sub = { name = name, columns = {}, sections = {}, sectionOrder = 0 }
+
+            local underline
+            local btn = create("TextButton", {
+                Name = "SubTab_" .. name, Parent = subBar, BackgroundTransparency = 1,
+                BorderSizePixel = 0, TextSize = 12, FontFace = FONT, LayoutOrder = tab.subOrder,
+                TextColor3 = THEME.TextOff, Text = name,
+                AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0),
+            })
+            underline = create("Frame", {
+                Name = "Underline", Parent = btn, BorderSizePixel = 0, Visible = false,
+                BackgroundColor3 = THEME.Accent, Size = UDim2.new(1, 0, 0, 1),
+                Position = UDim2.new(0, 0, 1, -2),
+            })
+
+            local page = create("Frame", {
+                Name = "SubPage_" .. name, Parent = subContainer, BackgroundTransparency = 1,
+                Size = UDim2.new(1, 0, 1, 0), Visible = false,
+            })
+
+            sub.button, sub.underline, sub.page = btn, underline, page
+
+            ------------------------------------------------
+            -- Section columns: each side is a scrollable vertical
+            -- stack of auto-height section cards (any number per page)
+            ------------------------------------------------
+            local function getColumn(side)
+                if sub.columns[side] then return sub.columns[side] end
+                local col = create("ScrollingFrame", {
+                    Name = side .. "Column",
+                    Parent = page,
+                    BackgroundTransparency = 1,
+                    BorderSizePixel = 0,
+                    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                    CanvasSize = UDim2.new(),
+                    ScrollBarThickness = 2,
+                    ScrollBarImageColor3 = THEME.Accent,
+                    ScrollingDirection = Enum.ScrollingDirection.Y,
+                    Size = UDim2.new(0.5, -19, 1, -22),
+                    Position = (side == "right") and UDim2.new(0.5, 7, 0, 11) or UDim2.new(0, 12, 0, 11),
+                })
+                create("UIListLayout", { Parent = col, Padding = UDim.new(0, 10),
+                    SortOrder = Enum.SortOrder.LayoutOrder })
+                create("UIPadding", { Parent = col, PaddingBottom = UDim.new(0, 6) })
+                sub.columns[side] = col
+                return col
+            end
+
+            ------------------------------------------------
+            -- Section
+            ------------------------------------------------
+            function sub:Section(name, side)
             local section = { name = name, elements = {}, side = side or "left", order = 0 }
             local column = getColumn(section.side)
-            tab.sectionOrder = (tab.sectionOrder or 0) + 1
+            sub.sectionOrder += 1
+            local sectionOrder = sub.sectionOrder
 
             local sectionFrame = create("Frame", {
                 Name = "Section_" .. name,
@@ -1500,7 +1574,7 @@ function ui:Window(options)
                 BorderMode = Enum.BorderMode.Inset,
                 AutomaticSize = Enum.AutomaticSize.Y,
                 Size = UDim2.new(1, 0, 0, 24),
-                LayoutOrder = tab.sectionOrder,
+                LayoutOrder = sectionOrder,
                 BorderColor3 = THEME.Border,
             })
             create("UIStroke", { Parent = sectionFrame, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -1965,15 +2039,25 @@ function ui:Window(options)
                     Size = UDim2.new(1, -6, 1, 0), Text = "-", FontFace = FONT, TextColor3 = THEME.TextOff, ZIndex = 4,
                 })
 
-                local dropdownContent = create("ScrollingFrame", {
-                    Name = "DropdownContent", Parent = dropdownButton, Visible = false,
-                    BackgroundColor3 = THEME.ElementBg, Size = UDim2.new(1, 0, 0, 0),
-                    AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
-                    ScrollBarThickness = 2, ScrollBarImageColor3 = THEME.Accent,
-                    ScrollingDirection = Enum.ScrollingDirection.Y,
-                    Position = UDim2.new(0, 0, 0, 22), BorderColor3 = THEME.ElementBorder, ZIndex = 30,
+                -- inline expanding list: opens downward IN FLOW (the section grows and the
+                -- column scrolls), so no overlay/z-index/clipping bugs inside CanvasGroups
+                local dropdownContent = create("Frame", {
+                    Name = "DropdownContent", Parent = dropdownFrame, Visible = false,
+                    BackgroundColor3 = THEME.ElementBg, Size = UDim2.new(1, -28, 0, 0),
+                    Position = UDim2.new(0, 14, 0, 40), BorderColor3 = THEME.ElementBorder,
+                    ClipsDescendants = true, ZIndex = 3,
                 })
                 create("UIListLayout", { Parent = dropdownContent, SortOrder = Enum.SortOrder.LayoutOrder })
+
+                local function setOpen(open)
+                    dropdown.open = open
+                    dropdownContent.Visible = open
+                    iconLabel.Text = open and "+" or "-"
+                    local h = open and (#dropdown.options * 15) or 0
+                    dropdownContent.Size = UDim2.new(1, -28, 0, h)
+                    dropdownFrame.Size = UDim2.new(1, 0, 0, open and (40 + h + 4) or 35)
+                    if open then ui:AnimateIn(dropdownContent) end
+                end
 
                 local function refreshOptions(newOptions, selected)
                     for _, child in ipairs(dropdownContent:GetChildren()) do
@@ -1984,23 +2068,21 @@ function ui:Window(options)
                         local optionButton = create("TextButton", {
                             Name = "Option", Parent = dropdownContent, BorderSizePixel = 0,
                             AutoButtonColor = false, BackgroundTransparency = 1,
-                            Size = UDim2.new(1, 0, 0, 15), Text = "", ZIndex = 31,
+                            Size = UDim2.new(1, 0, 0, 15), Text = "", ZIndex = 3,
                         })
                         local optionName = create("TextLabel", {
                             Name = "OptionName", Parent = optionButton, TextSize = 12,
                             TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1,
                             Size = UDim2.new(1, -4, 1, 0), Position = UDim2.new(0, 4, 0, 0),
-                            Text = option, FontFace = FONT, ZIndex = 32,
+                            Text = option, FontFace = FONT, ZIndex = 4,
                             TextColor3 = option == selected and THEME.TextOn or THEME.TextOff,
                         })
                         optionButton.MouseButton1Click:Connect(function()
                             dropdown:Set(option)
-                            dropdownContent.Visible = false
-                            dropdown.open = false
-                            iconLabel.Text = "-"
+                            setOpen(false)
                         end)
                     end
-                    dropdownContent.Size = UDim2.new(1, 0, 0, math.min(#newOptions * 15, 150))
+                    if dropdown.open then setOpen(true) end -- re-fit height to the new list
                 end
 
                 function dropdown:Set(value)
@@ -2028,18 +2110,13 @@ function ui:Window(options)
                 end)
 
                 dropdownButton.MouseButton1Click:Connect(function()
-                    dropdown.open = not dropdown.open
-                    dropdownContent.Visible = dropdown.open
-                    iconLabel.Text = dropdown.open and "+" or "-"
-                    if dropdown.open then ui:AnimateIn(dropdownContent) end
+                    setOpen(not dropdown.open)
                 end)
 
                 ui:Connect(UserInputService.InputBegan, function(input, processed)
                     if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        if dropdown.open and not isMouseOverGui(dropdownButton) then
-                            dropdown.open = false
-                            dropdownContent.Visible = false
-                            iconLabel.Text = "-"
+                        if dropdown.open and not isMouseOverGui(dropdownFrame) then
+                            setOpen(false)
                         end
                     end
                 end)
@@ -2099,15 +2176,24 @@ function ui:Window(options)
                     Size = UDim2.new(1, -6, 1, 0), Text = "-", FontFace = FONT, TextColor3 = THEME.TextOff,
                 })
 
-                local mdContent = create("ScrollingFrame", {
-                    Name = "Content", Parent = mdButton, Visible = false,
-                    BackgroundColor3 = THEME.ElementBg, Size = UDim2.new(1, 0, 0, 0),
-                    AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
-                    ScrollBarThickness = 2, ScrollBarImageColor3 = THEME.Accent,
-                    ScrollingDirection = Enum.ScrollingDirection.Y,
-                    Position = UDim2.new(0, 0, 0, 22), BorderColor3 = THEME.ElementBorder, ZIndex = 30,
+                -- inline expanding list (see Dropdown): grows the section, no overlay bugs
+                local mdContent = create("Frame", {
+                    Name = "Content", Parent = multidropdownFrame, Visible = false,
+                    BackgroundColor3 = THEME.ElementBg, Size = UDim2.new(1, -28, 0, 0),
+                    Position = UDim2.new(0, 14, 0, 40), BorderColor3 = THEME.ElementBorder,
+                    ClipsDescendants = true, ZIndex = 3,
                 })
                 create("UIListLayout", { Parent = mdContent, SortOrder = Enum.SortOrder.LayoutOrder })
+
+                local function setOpen(open)
+                    multidropdown.open = open
+                    mdContent.Visible = open
+                    iconLabel.Text = open and "+" or "-"
+                    local h = open and (#multidropdown.options * 15) or 0
+                    mdContent.Size = UDim2.new(1, -28, 0, h)
+                    multidropdownFrame.Size = UDim2.new(1, 0, 0, open and (40 + h + 4) or 35)
+                    if open then ui:AnimateIn(mdContent) end
+                end
 
                 local function updateDisplay()
                     valueLabel.Text = #multidropdown.selected > 0
@@ -2122,13 +2208,13 @@ function ui:Window(options)
                         local optionButton = create("TextButton", {
                             Name = "Option", Parent = mdContent, BorderSizePixel = 0,
                             AutoButtonColor = false, BackgroundTransparency = 1,
-                            Size = UDim2.new(1, 0, 0, 15), Text = "", ZIndex = 31,
+                            Size = UDim2.new(1, 0, 0, 15), Text = "", ZIndex = 3,
                         })
                         local optionName = create("TextLabel", {
                             Name = "OptionName", Parent = optionButton, TextSize = 12,
                             TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1,
                             Size = UDim2.new(1, -4, 1, 0), Position = UDim2.new(0, 4, 0, 0),
-                            Text = option, FontFace = FONT, ZIndex = 32,
+                            Text = option, FontFace = FONT, ZIndex = 4,
                             TextColor3 = table.find(multidropdown.selected, option) and THEME.TextOn or THEME.TextOff,
                         })
                         optionButton.MouseButton1Click:Connect(function()
@@ -2144,7 +2230,7 @@ function ui:Window(options)
                             task.spawn(multidropdown.callback, multidropdown.selected)
                         end)
                     end
-                    mdContent.Size = UDim2.new(1, 0, 0, math.min(#multidropdown.options * 15, 150))
+                    if multidropdown.open then setOpen(true) end -- re-fit height
                 end
 
                 function multidropdown:Set(values)
@@ -2185,18 +2271,13 @@ function ui:Window(options)
                 end)
 
                 mdButton.MouseButton1Click:Connect(function()
-                    multidropdown.open = not multidropdown.open
-                    mdContent.Visible = multidropdown.open
-                    iconLabel.Text = multidropdown.open and "+" or "-"
-                    if multidropdown.open then ui:AnimateIn(mdContent) end
+                    setOpen(not multidropdown.open)
                 end)
 
                 ui:Connect(UserInputService.InputBegan, function(input, processed)
                     if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        if multidropdown.open and not isMouseOverGui(mdButton) then
-                            multidropdown.open = false
-                            mdContent.Visible = false
-                            iconLabel.Text = "-"
+                        if multidropdown.open and not isMouseOverGui(multidropdownFrame) then
+                            setOpen(false)
                         end
                     end
                 end)
@@ -2415,8 +2496,30 @@ function ui:Window(options)
                 return cp
             end
 
-            table.insert(tab.sections, section)
+            table.insert(sub.sections, section)
             return section
+            end -- sub:Section
+
+            tab.subs[name] = sub
+            if not tab.activeSub then
+                tab.activeSub = sub
+                page.Visible = true
+                btn.TextColor3 = THEME.Accent
+                underline.Visible = true
+            end
+            btn.MouseButton1Click:Connect(function() tab:SetSubTab(name) end)
+            table.insert(ui.ThemeHooks, function()
+                btn.TextColor3 = (tab.activeSub == sub) and THEME.Accent or THEME.TextOff
+                underline.BackgroundColor3 = THEME.Accent
+            end)
+            layoutSubs()
+            return sub
+        end
+
+        -- bare tab:Section() writes into the active sub-page (auto-creates "Main")
+        function tab:Section(name, side)
+            local sub = tab.activeSub or tab:SubTab("Main")
+            return sub:Section(name, side)
         end
 
         return tab
