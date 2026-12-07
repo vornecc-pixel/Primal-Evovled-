@@ -1192,21 +1192,25 @@ function ui:Window(options)
 
     -- parent exploit GUIs to the hidden container when the executor offers one, so game
     -- scripts scanning PlayerGui (GuiSentinel etc.) never see the menu
-    local playerGui = (function()
-        if typeof(gethui) == "function" then
-            local ok, h = pcall(gethui)
-            if ok and h then return h end
-        end
-        return LocalPlayer:WaitForChild("PlayerGui")
-    end)()
-
+    -- Weak executors may expose gethui() but still reject parenting into it
+    -- ("lacking capability Plugin"). So: create unparented, then pcall-test
+    -- the ACTUAL Parent assignment, falling back to PlayerGui (always works).
     local screenGui = create("ScreenGui", {
         Name = "PrimalUI",
-        Parent = playerGui,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
         ResetOnSpawn = false,
         IgnoreGuiInset = true,
     })
+    local parented = false
+    if typeof(gethui) == "function" then
+        local ok, h = pcall(gethui)
+        if ok and h then
+            parented = pcall(function() screenGui.Parent = h end) and screenGui.Parent == h
+        end
+    end
+    if not parented then
+        screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    end
     ui.Guis = ui.Guis or {}
     table.insert(ui.Guis, screenGui)
     window.screenGui = screenGui
