@@ -5587,9 +5587,7 @@ local CFG = {
 	ChaseIndicators = true,
 	IndicatorDist = 300,
 	-- Creature card
-	CreatureHudFov = true, -- card only while the creature sits inside the aim FOV
 	-- Player panel
-	PlayerInfoPanel = true,
 	StaffTags = true,
 	StaffNames = {}, -- lowercase username -> tag, e.g. ["sonicfax32"] = "ADMIN"
 	-- Movement / safety
@@ -5636,7 +5634,6 @@ local CFG = {
 	EokaInstant = false,      -- off: bow-only mod set
 	RangeMult = 1,            -- kept at 1: scaling aim breaks the server hit trace
 	CreatureStats = true,     -- show live HP bar data in creature ESP
-	CreatureHud = true,       -- detailed target card: HP, TOR, owner, following, status
 	AutoTame = false,         -- tranq -> knockout -> claim -> feed
 	AutoDepositFood = true,   -- put the best food straight into the tame container
 	TameRange = 400,
@@ -5952,39 +5949,6 @@ for i = 1, STRUCT_POOL_SIZE do
 	structPool[i] = t
 end
 
--- Target creature HUD card (Drawing API, outside PlayerGui so GuiSentinel cannot flag it)
-local hudBg = makeDrawing("Square")
-local hudBorder = makeDrawing("Square")
-local hudLines: { any } = {}
-for i = 1, 7 do
-	local t = makeDrawing("Text")
-	if t then
-		t.Size = 13
-		t.Font = Drawing.Fonts.UI
-		t.Center = true
-		t.Outline = true
-		t.Color = Color3.fromRGB(225, 235, 235)
-		t.ZIndex = 12
-		t.Visible = false
-	end
-	hudLines[i] = t
-end
-if hudBg then
-	hudBg.Filled = true
-	hudBg.Transparency = 0.15
-	hudBg.Color = Color3.fromRGB(9, 32, 34)
-	hudBg.ZIndex = 11
-	hudBg.Visible = false
-end
-if hudBorder then
-	hudBorder.Filled = false
-	hudBorder.Thickness = 1.5
-	hudBorder.Transparency = 0
-	hudBorder.Color = Color3.fromRGB(90, 215, 200)
-	hudBorder.ZIndex = 12
-	hudBorder.Visible = false
-end
-
 local function hideAllDrawings()
 	if fovCircle then
 		fovCircle.Visible = false
@@ -6009,17 +5973,6 @@ local function hideAllDrawings()
 	for _, st in ipairs(structPool) do
 		if st then
 			st.Visible = false
-		end
-	end
-	if hudBg then
-		hudBg.Visible = false
-	end
-	if hudBorder then
-		hudBorder.Visible = false
-	end
-	for _, t in ipairs(hudLines) do
-		if t then
-			t.Visible = false
 		end
 	end
 	for _, l in ipairs(tracerPool) do
@@ -7020,13 +6973,6 @@ for i = 1, 5 do
 	alertTexts[i] = makeText(12, 31)
 end
 
--- player info card
-local infoTitle = makeText(13, 31)
-local infoLines: { any } = {}
-for i = 1, 8 do
-	infoLines[i] = makeText(11, 31)
-end
-
 -- inventory / armor viewer (read-only). Data comes from the game's own InventoryUI.snapshot()
 -- for items and from the character's BW_Armor folder for worn pieces. One table so the main chunk
 -- spends a single register instead of five.
@@ -7159,8 +7105,6 @@ local function renderOverlays(cam: Camera, vp: Vector2)
 		for _, d in ipairs(radarDots) do if d then d.Visible = false end end
 		for _, t in ipairs(radarLabels) do if t then t.Visible = false end end
 		for _, t in ipairs(alertTexts) do if t then t.Visible = false end end
-		if infoTitle then infoTitle.Visible = false end
-		for _, t in ipairs(infoLines) do if t then t.Visible = false end end
 		if INV.title then INV.title.Visible = false end
 		for _, t in ipairs(INV.lines) do if t then t.Visible = false end end
 		for _, l in ipairs(hmPool) do if l then l.Visible = false end end
@@ -7311,41 +7255,6 @@ local function renderOverlays(cam: Camera, vp: Vector2)
 	end
 	for i = shown + 1, #alertTexts do
 		if alertTexts[i] then alertTexts[i].Visible = false end
-	end
-
-	-- player info card
-	local infoOn = CFG.PlayerInfoPanel and CFG.EspPlayers
-	if infoTitle then infoTitle.Visible = infoOn end
-	local li = 0
-	if infoOn then
-		infoTitle.Text = "PLAYERS"
-		infoTitle.Position = Vector2.new(96, 120)
-		infoTitle.Color = Color3.fromRGB(150, 220, 255)
-		for _, ent in ipairs(cachedEntities) do
-			if li >= #infoLines then break end
-			if ent.kind == "player" then
-				li += 1
-				local plr = Players:FindFirstChild(tostring(ent.inst and ent.inst.Name or ""))
-				local h = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-				local tag = plr and CFG.StaffTags and staffTagOf(plr) or nil
-				local held = plr and heldItemOf(plr) or nil
-				local t = infoLines[li]
-				if t then
-					local hpTxt = h and string.format(" %d/%d", math.floor(h.Health), math.floor(h.MaxHealth)) or ""
-					t.Text = string.format("%s%s%s%s  %dm",
-						tag and ("[" .. tag .. "] ") or "",
-						plr and plr.DisplayName or ent.label,
-						held and (" [" .. held .. "]") or "",
-						hpTxt, math.floor(ent.dist))
-					t.Position = Vector2.new(96, 120 + li * 16)
-					t.Color = tag and Color3.fromRGB(255, 140, 60) or CFG.PlayerColor
-					t.Visible = true
-				end
-			end
-		end
-	end
-	for i = li + 1, #infoLines do
-		if infoLines[i] then infoLines[i].Visible = false end
 	end
 
 	-- Inventory / armor viewer (right side, read-only)
@@ -7584,7 +7493,6 @@ espTab:CreateToggle({ name = "Player Tracer", value = CFG.PlayerShowTracer, call
 espTab:CreateToggle({ name = "Same-Team Players", value = CFG.PlayerTeamCheck, callback = function(v) CFG.PlayerTeamCheck = v end })
 espTab:CreateSlider({ name = "Player Range", range = { 50, 3000 }, increment = 50, value = CFG.PlayerMaxDist, suffix = "m", callback = function(v) CFG.PlayerMaxDist = v end })
 espTab:CreateToggle({ name = "Staff / Mod Tags", value = CFG.StaffTags, callback = function(v) CFG.StaffTags = v end })
-espTab:CreateToggle({ name = "Player Info Panel (side list)", value = CFG.PlayerInfoPanel, callback = function(v) CFG.PlayerInfoPanel = v end })
 
 espTab:CreateDivider({ text = "NPC / Creature ESP" })
 espTab:CreateToggle({ name = "Creature Level", value = CFG.CreatureShowLevel, callback = function(v) CFG.CreatureShowLevel = v end })
@@ -7739,8 +7647,6 @@ combatTab:CreateToggle({ name = "Hitmarkers", value = CFG.Hitmarkers, callback =
 combatTab:CreateToggle({ name = "Hitmarker Sound", value = CFG.HitmarkerSound, callback = function(v) CFG.HitmarkerSound = v end })
 combatTab:CreateDivider({ text = "Creatures: Stats + Auto Tame" })
 combatTab:CreateToggle({ name = "Show Dino HP Stats", value = CFG.CreatureStats, callback = function(v) CFG.CreatureStats = v end })
-combatTab:CreateToggle({ name = "Creature HUD Card", value = CFG.CreatureHud, callback = function(v) CFG.CreatureHud = v end })
-combatTab:CreateToggle({ name = "HUD Card FOV-Aware (only in aim circle)", value = CFG.CreatureHudFov, callback = function(v) CFG.CreatureHudFov = v end })
 combatTab:CreateDivider({ text = "Awareness" })
 combatTab:CreateToggle({ name = "Aim Indicators (player aiming at you)", value = CFG.AimIndicators, callback = function(v) CFG.AimIndicators = v end })
 combatTab:CreateToggle({ name = "Chase Indicators (dino hunting you)", value = CFG.ChaseIndicators, callback = function(v) CFG.ChaseIndicators = v end })
@@ -8154,23 +8060,6 @@ local function updateTracers(cam: Camera)
 	end
 end
 
-local lastHudAt = 0
-local hudTextCache: { string } = {}
-local hudPosCache: Vector2? = nil
-local hudModelRef: Model? = nil
-
-local function hideHud()
-	if hudBg then hudBg.Visible = false end
-	if hudBorder then hudBorder.Visible = false end
-	for _, t in ipairs(hudLines) do
-		if t then t.Visible = false end
-	end
-	table.clear(hudTextCache)
-	hudPosCache = nil
-	hudModelRef = nil
-	lastHudAt = 0
-end
-
 local function attrOf(m: Model, names: { string }): any
 	for _, n in ipairs(names) do
 		local v = m:GetAttribute(n)
@@ -8185,115 +8074,6 @@ local function titleCase(s: string): string
 	return (s:gsub("^%l", string.upper))
 end
 
-local function updateCreatureHud(cam: Camera, vp: Vector2)
-	if not CFG.CreatureHud then
-		hideHud()
-		return
-	end
-	local m = currentTarget and currentTarget.model
-	if not m or not m:IsA("Model") or type(m:GetAttribute("CreatureId")) ~= "number" then
-		hideHud()
-		return
-	end
-	local point = currentTarget.point or currentTarget.part.Position
-	local sp, onScreen = cam:WorldToViewportPoint(point)
-	if not onScreen or sp.Z <= 0 then
-		hideHud()
-		return
-	end
-	-- FOV aware: the card is part of the aim overlay, so it only exists while the creature is
-	-- inside the circle the shot engine is actually willing to redirect toward.
-	if CFG.CreatureHudFov then
-		local centre2 = aimPoint(vp)
-		if (Vector2.new(sp.X, sp.Y) - centre2).Magnitude > PSA_CFG.FOVPixels then
-			hideHud()
-			return
-		end
-	end
-
-	local now = os.clock()
-	local modelChanged = hudModelRef ~= m
-	if not modelChanged and now - lastHudAt < 0.2 then
-		return
-	end
-	lastHudAt = now
-	hudModelRef = m
-
-	local species = titleCase(tostring(m:GetAttribute("Species") or m.Name))
-	local lvl = tonumber(m:GetAttribute("Level") or 1) or 1
-	local state = tostring(m:GetAttribute("State") or "")
-	local owner = tostring(m:GetAttribute("Owner") or "w")
-	local tameId = tonumber(m:GetAttribute("TameId") or 0) or 0
-	local torpor = tonumber(m:GetAttribute("Torpor") or 0) or 0
-	local maxTorpor = tonumber(m:GetAttribute("MaxTorpor") or 0) or 0
-	local cid = tonumber(m:GetAttribute("CreatureId") or 0) or 0
-	local hpRow = STATS.creatureHealth[cid]
-	local hpText = "HP ?/?"
-	if hpRow then
-		hpText = string.format("HP %d/%d", math.floor(hpRow[1]), math.floor(hpRow[2]))
-	end
-	local followName = tostring(attrOf(m, { "FollowingName", "FollowName", "Following" }) or "")
-	local followLvl = tostring(attrOf(m, { "FollowingLevel", "FollowLevel" }) or "")
-	local status = {}
-	if attrOf(m, { "Saddled" }) == true then status[#status+1] = "[SADDLE]" end
-	if attrOf(m, { "MateBoosted" }) == true then status[#status+1] = "[MATE]" end
-	if attrOf(m, { "ReadyToMate", "CanMate" }) == true then status[#status+1] = "[READY]" end
-	if m:GetAttribute("Baby") == true then status[#status+1] = "[BABY]" end
-	if state == "Unconscious" then status[#status+1] = "[KO]" end
-	if owner ~= "w" then status[#status+1] = "[TAMED]" end
-	local root = getRoot()
-	local dist = root and math.floor((point - root.Position).Magnitude) or 0
-
-	local lines = {
-		string.format("%s  Lv %d", species, lvl),
-		if tameId > 0 then string.format("Tamed by %s (T%d)", owner, tameId) else "Wild creature",
-		string.format("%s  TOR %.0f/%.0f", hpText, torpor, maxTorpor),
-		if followName ~= "" then string.format("Following: %s (Lv %s)", followName, followLvl) else "State: " .. state,
-		table.concat(status, " "),
-		string.format("[%dm]", dist),
-	}
-	local w = 300
-	local h = 10 + #lines * 20
-	local x = math.clamp(sp.X + 20, 6, math.max(6, vp.X - w - 6))
-	local y = math.clamp(sp.Y - h - 10, 6, math.max(6, vp.Y - h - 6))
-	local pos = Vector2.new(x, y)
-	if hudBg then
-		if not hudPosCache or (pos - hudPosCache).Magnitude > 1.5 then
-			hudBg.Position = pos
-			hudBg.Size = Vector2.new(w, h)
-			if hudBorder then
-				hudBorder.Position = pos
-				hudBorder.Size = Vector2.new(w, h)
-			end
-			for i, t in ipairs(hudLines) do
-				if t then
-					t.Position = Vector2.new(x + w * 0.5, y + 10 + (i - 1) * 20)
-				end
-			end
-			hudPosCache = pos
-		end
-		hudBg.Visible = true
-	end
-	if hudBorder then
-		hudBorder.Visible = true
-	end
-	for i, t in ipairs(hudLines) do
-		if t then
-			local s = lines[i]
-			if s then
-				t.Size = if i == 1 then 17 else 13
-				t.Color = if i == 1 then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(220, 232, 232)
-				if hudTextCache[i] ~= s then
-					t.Text = s
-					hudTextCache[i] = s
-				end
-				t.Visible = true
-			else
-				t.Visible = false
-			end
-		end
-	end
-end
 -- RenderStepped: project cached ESP & aim visuals
 connectSignal(RunService.RenderStepped, function()
 	if not isAlive() or CFG.PerformanceMode then
@@ -8318,7 +8098,6 @@ connectSignal(RunService.RenderStepped, function()
 	end
 
 	if not CFG.PerformanceMode then
-		updateCreatureHud(cam, vp)
 		updateTracers(cam)
 	end
 
