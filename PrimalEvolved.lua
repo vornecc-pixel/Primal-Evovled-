@@ -3874,7 +3874,6 @@ GENV.PE_Players = PP
 
 PP.Options = {
 	CardEnabled = true, CardPickRadius = 260, CardMaxDist = 500,
-	ListEnabled = true, ListCount = 6, ListMaxDist = 600,
 	ShowHeld = true, ShowShield = true, ShowArmor = true, ShowAction = true, ShowTribe = true,
 }
 local O = PP.Options
@@ -4069,47 +4068,6 @@ local function setCard(info)
 	mountPortrait(info)
 end
 
--- Nearby list ---------------------------------------------------------------------------------------------------------
-local list = panelFrame(UDim2.fromOffset(250, 30), Vector2.new(0, 0), UDim2.new(0, 14, 0, 150))
-local listTitle = label(list, 12, 10, 6, 230, PAL.AccentHi)
-listTitle.Text = "NEARBY PLAYERS"
-local rows = {}
-for i = 1, 10 do
-	local y = 26 + (i - 1) * 34
-	local r = {
-		name = label(list, 12, 10, y, 150),
-		item = label(list, 11, 10, y + 15, 230, PAL.Dim),
-		bg = Instance.new("Frame"),
-	}
-	r.bg.BackgroundColor3 = PAL.BarBg r.bg.BorderSizePixel = 0 r.bg.Position = UDim2.fromOffset(170, y + 3) r.bg.Size = UDim2.fromOffset(70, 8) r.bg.Parent = list
-	r.fill = Instance.new("Frame") r.fill.BorderSizePixel = 0 r.fill.BackgroundColor3 = PAL.AccentHi r.fill.Size = UDim2.new(1, 0, 1, 0) r.fill.Parent = r.bg
-	rows[i] = r
-end
-
-local function setList(infos)
-	local n = math.min(#infos, O.ListCount, #rows)
-	if n == 0 then list.Visible = false return end
-	list.Visible = true
-	list.Size = UDim2.fromOffset(250, 30 + n * 34)
-	for i, r in ipairs(rows) do
-		local v = i <= n
-		r.name.Visible, r.item.Visible, r.bg.Visible = v, v, v
-		if v then
-			local info = infos[i]
-			r.name.Text = ("%s  %dm"):format(info.name, info.dist)
-			local bits = {}
-			bits[#bits + 1] = info.held or "empty hands"
-			if info.shield then bits[#bits + 1] = info.shield end
-			if #info.armor > 0 then bits[#bits + 1] = #info.armor .. " armor" end
-			if info.tribe ~= "" then bits[#bits + 1] = info.tribe end
-			r.item.Text = table.concat(bits, "  |  ")
-			local ratio = math.clamp(info.hp / info.maxHp, 0, 1)
-			r.fill.Size = UDim2.new(ratio, 0, 1, 0)
-			r.fill.BackgroundColor3 = Color3.fromRGB(255, 70, 70):Lerp(PAL.AccentHi, ratio)
-		end
-	end
-end
-
 -- Driver ----------------------------------------------------------------------------------------------------------------
 local last = 0
 table.insert(PP.conns, RunService.RenderStepped:Connect(function()
@@ -4147,15 +4105,8 @@ table.insert(PP.conns, RunService.RenderStepped:Connect(function()
 			end
 		end
 	end
+
 	setCard(pick)
-	if O.ListEnabled then
-		local near = {}
-		for _, i in ipairs(infos) do if i.dist <= O.ListMaxDist then near[#near + 1] = i end end
-		table.sort(near, function(a, b) return a.dist < b.dist end)
-		setList(near)
-	else
-		list.Visible = false
-	end
 end))
 
 function PP:Set(k, v)
@@ -4168,7 +4119,6 @@ end
 -- __PE_UI is an upvalue in the bundle; plain nil when this file runs standalone.
 if __PE_UI and __PE_UI.RegisterHudPanel then
 	pcall(function() __PE_UI:RegisterHudPanel("player_card", card) end)
-	pcall(function() __PE_UI:RegisterHudPanel("nearby_list", list) end)
 end
 
 function PP:Unload()
@@ -4499,10 +4449,6 @@ local function attachPlayers()
 	tab:CreateToggle({ name = "Gear Card", value = o.CardEnabled, callback = function(v) o.CardEnabled = v end })
 	tab:CreateSlider({ name = "Card Pick Radius", range = { 60, 500 }, increment = 10, value = o.CardPickRadius, suffix = "px", callback = function(v) o.CardPickRadius = v end })
 	tab:CreateSlider({ name = "Card Max Distance", range = { 100, 1500 }, increment = 25, value = o.CardMaxDist, suffix = "m", callback = function(v) o.CardMaxDist = v end })
-	tab:CreateDivider({ text = "Nearby List" })
-	tab:CreateToggle({ name = "Nearby Player List", value = o.ListEnabled, callback = function(v) o.ListEnabled = v end })
-	tab:CreateSlider({ name = "List Rows", range = { 1, 10 }, increment = 1, value = o.ListCount, callback = function(v) o.ListCount = v end })
-	tab:CreateSlider({ name = "List Max Distance", range = { 100, 2000 }, increment = 50, value = o.ListMaxDist, suffix = "m", callback = function(v) o.ListMaxDist = v end })
 	tab:CreateDivider({ text = "Card Contents" })
 	tab:CreateToggle({ name = "Show Held Item", value = o.ShowHeld, callback = function(v) o.ShowHeld = v end })
 	tab:CreateToggle({ name = "Show Shield", value = o.ShowShield, callback = function(v) o.ShowShield = v end })
@@ -4534,11 +4480,11 @@ local function attachSettings()
 		if ui then pcall(function() ui:ResetHudPositions() end) end
 		say("HUD overlay positions reset to defaults")
 	end })
+	tab:CreateButton({ name = "Unload Everything", callback = function() Hub.Unload() end })
 	tab:CreateButton({ name = "Print Shot Report (bow / server check)", callback = function()
 		local PE = GENV.PE_Features
 		print("[PE] " .. (PE and PE.Report() or "PE_Features not running"))
 	end })
-	tab:CreateButton({ name = "Unload Hub + Modules", callback = function() Hub.Unload() end })
 end
 
 function attachModules()
@@ -7956,7 +7902,6 @@ setTab:CreateButton({
 		notify("Stats", string.format("Shots:%d | Melee:%d | Harvests:%d | CachedESP:%d", STATS.redirectedShots, STATS.meleeHits, STATS.harvests, #cachedEntities))
 	end,
 })
-setTab:CreateButton({ name = "Unload Suite", callback = unload })
 
 end -- UI do-block
 
