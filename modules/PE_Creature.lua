@@ -69,10 +69,14 @@ CE.IsAlpha = function(model, key)
 end
 
 -- Helpers --------------------------------------------------------------------------------------------------
-local function guiParent()
+-- parent a ScreenGui where it survives: hidden container -> CoreGui -> PlayerGui.
+-- Some executors lack CoreGui (Plugin capability) and some lack gethui entirely,
+-- so the actual assignment is what gets tested, never assumed.
+local function parentGui(g)
 	local ok, h = pcall(function() return gethui and gethui() end)
-	if ok and h then return h end
-	return game:GetService("CoreGui")
+	if ok and h and pcall(function() g.Parent = h end) then return end
+	if pcall(function() g.Parent = game:GetService("CoreGui") end) then return end
+	g.Parent = LP:WaitForChild("PlayerGui")
 end
 
 local function title(s)
@@ -611,7 +615,7 @@ function CE.NewCard()
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 20
-	gui.Parent = guiParent()
+	parentGui(gui)
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0)

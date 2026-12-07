@@ -4451,7 +4451,8 @@ do
 					h = Instance.new("Highlight")
 					h.FillTransparency = math.clamp(CFG.ChamsFill, 0, 1)
 					h.OutlineTransparency = 0.1
-					h.Parent = gethui and gethui() or game:GetService("CoreGui")
+					local okH, hh = pcall(function() return gethui and gethui() end)
+				h.Parent = (okH and hh) or LP:FindFirstChildOfClass("PlayerGui")
 					EX.highlights[model] = h
 				end)
 			end

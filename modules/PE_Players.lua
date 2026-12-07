@@ -32,10 +32,14 @@ local PAL = {
 	Warn = Color3.fromRGB(255, 120, 90), Black = Color3.fromRGB(0, 0, 0),
 }
 
-local function guiParent()
+-- parent a ScreenGui where it survives: hidden container -> CoreGui -> PlayerGui.
+-- Some executors lack CoreGui (Plugin capability) and some lack gethui entirely,
+-- so the actual assignment is what gets tested, never assumed.
+local function parentGui(g)
 	local ok, h = pcall(function() return gethui and gethui() end)
-	if ok and h then return h end
-	return game:GetService("CoreGui")
+	if ok and h and pcall(function() g.Parent = h end) then return end
+	if pcall(function() g.Parent = game:GetService("CoreGui") end) then return end
+	g.Parent = LP:WaitForChild("PlayerGui")
 end
 
 local function pretty(item)
@@ -121,7 +125,7 @@ gui.Name = "PE_PlayerGear"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 19
-gui.Parent = guiParent()
+	parentGui(gui)
 
 local function label(parent, size, x, y, w, color)
 	local t = Instance.new("TextLabel")
