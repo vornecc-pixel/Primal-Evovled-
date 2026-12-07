@@ -1092,7 +1092,15 @@ function ui:Window(options)
         visible    = true,
     }
 
-    local playerGui = LocalPlayer:WaitForChild("PlayerGui")
+    -- parent exploit GUIs to the hidden container when the executor offers one, so game
+    -- scripts scanning PlayerGui (GuiSentinel etc.) never see the menu
+    local playerGui = (function()
+        if typeof(gethui) == "function" then
+            local ok, h = pcall(gethui)
+            if ok and h then return h end
+        end
+        return LocalPlayer:WaitForChild("PlayerGui")
+    end)()
 
     local screenGui = create("ScreenGui", {
         Name = "PrimalUI",
@@ -1450,21 +1458,49 @@ function ui:Window(options)
         table.insert(window.tabs, tab)
 
         ------------------------------------------------
+        -- Section columns: each side is a scrollable vertical
+        -- stack of auto-height section cards (any number per tab)
+        ------------------------------------------------
+        tab.columns = {}
+        local function getColumn(side)
+            if tab.columns[side] then return tab.columns[side] end
+            local col = create("ScrollingFrame", {
+                Name = side .. "Column",
+                Parent = tab.content,
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                CanvasSize = UDim2.new(),
+                ScrollBarThickness = 2,
+                ScrollBarImageColor3 = THEME.Accent,
+                ScrollingDirection = Enum.ScrollingDirection.Y,
+                Size = UDim2.new(0.5, -19, 1, -22),
+                Position = (side == "right") and UDim2.new(0.5, 7, 0, 11) or UDim2.new(0, 12, 0, 11),
+            })
+            create("UIListLayout", { Parent = col, Padding = UDim.new(0, 10),
+                SortOrder = Enum.SortOrder.LayoutOrder })
+            create("UIPadding", { Parent = col, PaddingBottom = UDim.new(0, 6) })
+            tab.columns[side] = col
+            return col
+        end
+
+        ------------------------------------------------
         -- Section
         ------------------------------------------------
         function tab:Section(name, side)
             local section = { name = name, elements = {}, side = side or "left", order = 0 }
-
-            local position = (side == "right") and UDim2.new(0.5, 7, 0, 11) or UDim2.new(0, 12, 0, 11)
+            local column = getColumn(section.side)
+            tab.sectionOrder = (tab.sectionOrder or 0) + 1
 
             local sectionFrame = create("Frame", {
                 Name = "Section_" .. name,
-                Parent = tab.content,
+                Parent = column,
                 BackgroundColor3 = THEME.WindowBg,
                 BackgroundTransparency = 0.03, -- ASCII field barely shows through
                 BorderMode = Enum.BorderMode.Inset,
-                Size = UDim2.new(0.5, -19, 1, -22),
-                Position = position,
+                AutomaticSize = Enum.AutomaticSize.Y,
+                Size = UDim2.new(1, 0, 0, 24),
+                LayoutOrder = tab.sectionOrder,
                 BorderColor3 = THEME.Border,
             })
             create("UIStroke", { Parent = sectionFrame, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -1485,7 +1521,8 @@ function ui:Window(options)
 
             local sectionContent = create("Frame", {
                 Name = "SectionContent", Parent = sectionFrame, BackgroundTransparency = 1,
-                Size = UDim2.new(1, 0, 1, -24), Position = UDim2.new(0, 0, 0, 24),
+                AutomaticSize = Enum.AutomaticSize.Y,
+                Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 0, 24),
             })
             create("UIPadding", { Parent = sectionContent, PaddingTop = UDim.new(0, 5) })
             create("UIListLayout", { Parent = sectionContent, Padding = UDim.new(0, 7),
@@ -1499,6 +1536,37 @@ function ui:Window(options)
                     Frame = frame, Title = title, Parent = sectionContent, Order = section.order,
                     Tab = tab.name, Section = name,
                 })
+            end
+
+            ------------------------------------------------
+            -- Label (single line of text; accent = highlighted)
+            ------------------------------------------------
+            function section:Label(options)
+                options = options or {}
+                if type(options) == "string" then options = { text = options } end
+                local frame = create("Frame", { Name = "Label", Parent = sectionContent, BackgroundTransparency = 1,
+                    Size = UDim2.new(1, 0, 0, options.height or 18) })
+                local l = create("TextLabel", { Parent = frame, BackgroundTransparency = 1, Size = UDim2.new(1, -28, 1, 0),
+                    Position = UDim2.new(0, 14, 0, 0), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+                    TextWrapped = true, Text = tostring(options.text or ""), FontFace = FONT,
+                    TextColor3 = options.accent and THEME.Accent or THEME.TextOff })
+                indexElement(frame, tostring(options.text or ""))
+                local label = { frame = frame, label = l }
+                function label:Set(t) l.Text = tostring(t) end
+                table.insert(ui.ThemeHooks, function()
+                    l.TextColor3 = options.accent and THEME.Accent or THEME.TextOff
+                end)
+                return label
+            end
+
+            ------------------------------------------------
+            -- Custom (empty canvas the caller fills, e.g. 3D preview)
+            ------------------------------------------------
+            function section:Custom(height)
+                local frame = create("Frame", { Name = "Custom", Parent = sectionContent, BackgroundTransparency = 1,
+                    Size = UDim2.new(1, 0, 0, height or 100) })
+                indexElement(frame, "custom")
+                return frame
             end
 
             ------------------------------------------------
@@ -1897,9 +1965,12 @@ function ui:Window(options)
                     Size = UDim2.new(1, -6, 1, 0), Text = "-", FontFace = FONT, TextColor3 = THEME.TextOff, ZIndex = 4,
                 })
 
-                local dropdownContent = create("Frame", {
+                local dropdownContent = create("ScrollingFrame", {
                     Name = "DropdownContent", Parent = dropdownButton, Visible = false,
                     BackgroundColor3 = THEME.ElementBg, Size = UDim2.new(1, 0, 0, 0),
+                    AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+                    ScrollBarThickness = 2, ScrollBarImageColor3 = THEME.Accent,
+                    ScrollingDirection = Enum.ScrollingDirection.Y,
                     Position = UDim2.new(0, 0, 0, 22), BorderColor3 = THEME.ElementBorder, ZIndex = 30,
                 })
                 create("UIListLayout", { Parent = dropdownContent, SortOrder = Enum.SortOrder.LayoutOrder })
@@ -2028,9 +2099,12 @@ function ui:Window(options)
                     Size = UDim2.new(1, -6, 1, 0), Text = "-", FontFace = FONT, TextColor3 = THEME.TextOff,
                 })
 
-                local mdContent = create("Frame", {
+                local mdContent = create("ScrollingFrame", {
                     Name = "Content", Parent = mdButton, Visible = false,
                     BackgroundColor3 = THEME.ElementBg, Size = UDim2.new(1, 0, 0, 0),
+                    AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+                    ScrollBarThickness = 2, ScrollBarImageColor3 = THEME.Accent,
+                    ScrollingDirection = Enum.ScrollingDirection.Y,
                     Position = UDim2.new(0, 0, 0, 22), BorderColor3 = THEME.ElementBorder, ZIndex = 30,
                 })
                 create("UIListLayout", { Parent = mdContent, SortOrder = Enum.SortOrder.LayoutOrder })
@@ -2086,6 +2160,19 @@ function ui:Window(options)
                 end
 
                 function multidropdown:Get() return multidropdown.selected end
+
+                -- swap the option list live (e.g. species rescan); selections that no longer
+                -- exist are dropped, the rest stay checked
+                function multidropdown:RefreshOptions(newOptions)
+                    multidropdown.options = newOptions or {}
+                    for i = #multidropdown.selected, 1, -1 do
+                        if not table.find(multidropdown.options, multidropdown.selected[i]) then
+                            table.remove(multidropdown.selected, i)
+                        end
+                    end
+                    updateDisplay()
+                    refreshOptions()
+                end
 
                 table.insert(ui.ThemeHooks, function()
                     valueLabel.TextColor3 = THEME.TextOff

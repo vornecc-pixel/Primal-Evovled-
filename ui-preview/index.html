@@ -130,17 +130,22 @@
   .anim-Bounce{ animation:aBounce .3s cubic-bezier(.34,1.4,.64,1); }
   .anim-SlideLeft{ animation:aSlideLeft .2s cubic-bezier(.22,1,.36,1); }
 
-  /* ============ SECTIONS ============ */
-  .section{
+  /* ============ SECTIONS (stacking cards in scrollable side columns) ============ */
+  .col{
     position:absolute; top:11px; bottom:11px; width:calc(50% - 19px);
+    overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; gap:10px;
+    scrollbar-width:thin; scrollbar-color:var(--accent) transparent; padding-bottom:6px;
+  }
+  .col.left{ left:12px; } .col.right{ left:calc(50% + 7px); }
+  .section{
+    position:relative; width:100%; flex:0 0 auto;
     background:color-mix(in srgb, var(--win-bg) 97%, transparent); /* ASCII barely shows through */
     border:1px solid var(--win-border);
     box-shadow:0 0 0 1px #000;
   }
-  .section.left{ left:12px; } .section.right{ left:calc(50% + 7px); }
   .section-title{ position:absolute; left:5px; top:0; height:23px; line-height:23px; padding-bottom:2px; letter-spacing:.4px; }
   .section-accent{ position:absolute; left:0; right:0; top:23px; height:1px; background:var(--accent); }
-  .section-content{ position:absolute; left:0; right:0; top:24px; bottom:0; padding-top:5px; }
+  .section-content{ position:relative; padding-top:29px; padding-bottom:6px; }
   .row{ position:relative; margin-bottom:7px; }
 
   /* ============ TOGGLE ============ */
@@ -998,7 +1003,9 @@ function makeTab(name, build){
 
   const api = {
     section(name, side){
-      const sec = el('div', 'section ' + side, page);
+      let col = page.querySelector('.col.' + side);
+      if(!col) col = el('div', 'col ' + side, page);
+      const sec = el('div', 'section ' + side, col);
       el('span', 'section-title', sec).textContent = name;
       el('div', 'section-accent', sec);
       return el('div', 'section-content', sec);
