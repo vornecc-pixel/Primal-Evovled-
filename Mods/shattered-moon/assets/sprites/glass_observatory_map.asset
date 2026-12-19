@@ -1,0 +1,6 @@
+type=sprite
+texture=textures/glass_observatory_map.png
+pixels_per_unit=100
+filter="bilinear"
+wrap="clamp"
+mipmaps=false

@@ -1,0 +1,11 @@
+schema = 1
+id = "arena.shattered-moon"
+name = "The Shattered Moon"
+version = "0.3.0"
+authors = ["Primal Evolved"]
+entrypoint = "scripts/main.lua"
+cosmetic = false
+
+[[dependencies]]
+id = "core"
+version = ">=2.0 <3.0"

@@ -1,0 +1,6 @@
+type=sprite
+texture=textures/glasswake_icon.png
+pixels_per_unit=100
+filter="bilinear"
+wrap="clamp"
+mipmaps=false

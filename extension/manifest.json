@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Housemate Chess Engine",
+  "version": "1.0.0",
+  "description": "A private, customizable chess engine and analysis dashboard powered by Stockfish WASM.",
+  "action": {
+    "default_title": "Housemate Chess Engine",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_page": "dashboard.html",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage"],
+  "cross_origin_embedder_policy": { "value": "require-corp" },
+  "cross_origin_opener_policy": { "value": "same-origin" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

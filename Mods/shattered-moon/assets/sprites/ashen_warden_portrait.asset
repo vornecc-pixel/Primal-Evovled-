@@ -1,0 +1,6 @@
+type=sprite
+texture=textures/ashen_warden_portrait.png
+pixels_per_unit=100
+filter="bilinear"
+wrap="clamp"
+mipmaps=false

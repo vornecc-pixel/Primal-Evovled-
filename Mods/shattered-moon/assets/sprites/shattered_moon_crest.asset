@@ -1,0 +1,6 @@
+type=sprite
+texture=textures/shattered_moon_crest.png
+pixels_per_unit=100
+filter="bilinear"
+wrap="clamp"
+mipmaps=false

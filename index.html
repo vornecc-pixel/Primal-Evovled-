@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111412" />
+    <meta name="description" content="A focused Crazyhouse chess companion. Import a Chess.com position, explore drops, and find your next idea." />
+    <title>Housemate — Crazyhouse Chess Coach</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Housemate home"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>housemate<span class="brand-dot">.</span></span></a>
+        <div class="topbar-right"><span class="variant-pill"><i></i> CRAZYHOUSE MODE</span><button class="icon-btn help-btn" id="help-button" aria-label="About Housemate">?</button><div class="avatar">H</div></div>
+      </header>
+      <main>
+        <section class="intro">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> THE POCKET-PIECE PLAYGROUND</div><h1>Your next move,<br class="mobile-break"> <em>decoded.</em></h1><p>Read the board. Find the drop. Make it count.</p></div>
+          <div class="intro-actions"><button class="btn btn-secondary" id="import-open"><span class="import-icon">↥</span> Import position</button><button class="btn btn-primary" id="new-game"><span class="plus">＋</span> New position</button></div>
+        </section>
+        <section class="workspace">
+          <div class="board-column">
+            <div class="player-row opponent-row"><div class="player-identity"><div class="player-avatar opponent-avatar">♟</div><div><strong>Opponent</strong><small id="opponent-sub">Black · to move</small></div></div><div class="player-material" id="opponent-material"></div></div>
+            <div class="board-shell"><div class="board-coordinates left-coords" id="rank-coords"></div><div class="chessboard" id="board" role="grid" aria-label="Crazyhouse chess board"></div><div class="file-coordinates" id="file-coords"></div><div class="board-overlay" id="board-overlay" hidden><span>Position loaded</span></div></div>
+            <div class="player-row user-row"><div class="player-identity"><div class="player-avatar user-avatar">♞</div><div><strong>You</strong><small id="you-sub">White · to move</small></div></div><div class="player-material" id="you-material"></div></div>
+            <div class="board-toolbar"><div class="turn-indicator"><span class="turn-dot" id="turn-dot"></span><span id="turn-label">White to move</span><span class="toolbar-divider"></span><span class="move-count" id="move-count">Move 1</span></div><div class="board-actions"><button id="undo-button" class="icon-btn" title="Undo move" aria-label="Undo move">↶</button><button id="flip-button" class="icon-btn" title="Flip board" aria-label="Flip board">⇅</button><button id="copy-fen" class="icon-btn" title="Copy FEN" aria-label="Copy FEN">⧉</button></div></div>
+            <div class="fen-bar"><span class="fen-label">POSITION FEN</span><code id="fen-display"></code><button id="fen-edit" class="fen-edit">Edit</button></div>
+          </div>
+          <aside class="coach-column">
+            <div class="coach-card">
+              <div class="coach-header"><div><div class="eyebrow coach-eyebrow"><span class="live-pulse"></span> HOUSEMATE COACH</div><h2>Position scan</h2></div><button class="refresh-btn" id="analyze-button" aria-label="Analyze position" title="Scan position">↻</button></div>
+              <div class="evaluation-row"><div class="eval-score"><span class="eval-number" id="eval-number">+0.0</span><span class="eval-caption">estimated edge</span></div><div class="eval-bar"><div id="eval-fill"></div></div><span class="eval-side" id="eval-side">EVEN</span></div>
+              <div class="coach-divider"></div>
+              <div class="recommendation"><div class="recommend-label"><span class="sparkle">✳</span> BEST IDEA</div><div class="best-move"><span class="move-badge" id="best-move">—</span><span id="best-move-desc">Scan the position to find a plan.</span></div><button class="try-move" id="try-move">Play suggestion <span>→</span></button></div>
+              <div class="insight-list" id="insights"></div>
+              <div class="coach-foot"><span class="foot-icon">ⓘ</span> Housemate uses a lightweight local heuristic, not a chess engine.</div>
+            </div>
+            <div class="pockets-card"><div class="pocket-head"><div><span class="eyebrow pocket-eyebrow">IN YOUR HAND</span><h3>Captured pieces</h3></div><span class="pocket-hint">Select a piece, then a square</span></div><div class="pocket-side"><span class="pocket-side-label"><span class="side-dot white-dot"></span> White</span><div class="pocket-pieces" id="white-pocket"></div></div><div class="pocket-side"><span class="pocket-side-label"><span class="side-dot black-dot"></span> Black</span><div class="pocket-pieces" id="black-pocket"></div></div><div class="pocket-note">Drop a piece on any empty square. Pawns can't drop on the back rank.</div></div>
+            <div class="move-card"><div class="move-card-head"><div><span class="eyebrow pocket-eyebrow">THE GAME SO FAR</span><h3>Move history</h3></div><span id="history-count" class="history-count">0 plies</span></div><div class="move-list" id="move-list"><div class="empty-history">Moves will appear here as you play.</div></div></div>
+          </aside>
+        </section>
+        <footer><span>HOUSEMATE <span class="brand-dot">·</span> MADE FOR THE UNPREDICTABLE</span><span>Paste a Crazyhouse FEN from Chess.com to jump in <span class="footer-arrow">↗</span></span></footer>
+      </main>
+      <div class="modal-backdrop" id="import-modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" data-close aria-label="Close">×</button><div class="modal-kicker">BRING YOUR BOARD</div><h2 id="modal-title">Import a position</h2><p>Paste a Crazyhouse FEN copied from Chess.com. Pocket pieces go in brackets at the end, like <code>[PNq]</code>.</p><textarea id="fen-input" rows="3" placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1"></textarea><div class="modal-error" id="modal-error"></div><div class="modal-actions"><button class="btn btn-secondary" data-close>Cancel</button><button class="btn btn-primary" id="load-fen">Load position <span>→</span></button></div><div class="modal-tip">Tip: In Chess.com, use Analysis → Share → FEN.</div></div></div>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="help-modal" id="help-modal" hidden><div class="help-content"><button class="modal-close" data-help-close aria-label="Close">×</button><div class="modal-kicker">A DIFFERENT KIND OF CHESS</div><h2>Welcome to the house.</h2><p>Crazyhouse plays like chess, except captured pieces join your pocket. On your turn, drop one onto any empty square to turn the tables.</p><div class="help-steps"><div><b>01</b><span>Import a Chess.com Crazyhouse FEN, or start from the standard setup.</span></div><div><b>02</b><span>Click a board piece, then a highlighted square. Or choose a pocket piece to drop.</span></div><div><b>03</b><span>Use Position scan for a quick local heuristic and a tactical idea.</span></div></div><button class="btn btn-primary help-done" data-help-close>Got it</button></div></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
