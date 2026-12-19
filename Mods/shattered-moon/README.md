@@ -1,6 +1,6 @@
 # The Shattered Moon — Eclipse expansion pack
 
-**Version:** 0.3.0 (post-game route playtest package)
+**Version:** 0.4.0 (full presentation pass)
 **Mod ID:** `arena.shattered-moon`
 **Game format:** Eclipse Modding folder/ZIP (`mod.toml`)
 
@@ -16,14 +16,15 @@ An original dark-fantasy expansion in three acts: a silent signal leads from a b
 - **An optional Underworld raid** with an 18-bar boss shield and raid-specific repeatable mode.
 - **Four reward katanas** with separate generated item art and four innate Lua perks: critical-hit healing, modest damage reduction, critical magic charge, and a once-per-round guard against the first damaging hit.
 - **Three original procedural PCM audio assets:** a looping 32-second ambient theme, a moon chime, and a glass-clash effect. A standard-library Python script rebuilds them.
-- **Optional presentation effects** (moonlit decisive-KO grade, shard particles, and clash audio) behind a player setting.
+- **End-to-end visual/audio skin:** original split-panorama artwork replaces the game's start-loading, loading, menu-loading, act-transition, and versus panels; the lunar theme also replaces the title-menu music. A separate player setting controls this skin, and another controls combat finishers.
+- **Optional combat presentation effects** (moonlit decisive-KO grade, shard particles, and clash audio) behind a player setting.
 - **Profile achievements and counters** for expansion victories and boss wins.
 
-The mod is additive: it does not patch core moves or replace existing stages. It reuses the game's ritual-katana model, while the expansion's illustrations, icons, and synthesized audio are original to this project.
+The mod is additive: it does not patch core moves or replace existing stages. It reuses the game's ritual-katana model, while the expansion's illustrations, icons, and synthesized audio are original to this project. The presentation skin changes full-screen transition artwork and menu music; it does not replace the game's title-menu layout or core interface controls.
 
 ## Install the ZIP in Eclipse
 
-1. Use `releases/The-Shattered-Moon-0.3.0.zip` from the repository.
+1. Use `releases/The-Shattered-Moon-0.4.0.zip` from the repository.
 2. In Eclipse, open **Mods** from the title screen and choose **Install ZIP**.
 3. Select the ZIP and confirm the displayed mod details.
 4. Choose **Apply & Restart**. Start a campaign and open the map; the first act is appended after the existing story pages. The raid appears on the Underworld map.
@@ -36,7 +37,7 @@ The archive intentionally places `mod.toml` at its root for the in-game ZIP inst
 - `mod.toml` — identity and `core` dependency.
 - `scripts/main.lua` — pages, arenas, fighters, 15 story encounters, raid, rewards, story, progression, achievements, and effects.
 - `localizations/eng.toml` — all English campaign and menu text.
-- `assets/sprites/`, `assets/textures/` — four arena backgrounds, custom rival/boss portraits, emblem, and unique reward-weapon icons.
+- `assets/sprites/`, `assets/textures/` — four arena backgrounds, custom rival/boss portraits, emblem, reward-weapon icons, and split-screen loading/act/versus panels.
 - `assets/audio/` — original 16-bit PCM WAV music and sound effects.
 - `tools/generate_audio.py` — reproducible procedural source for the WAV assets.
 - `tools/package_mod.py` — builds the versioned ZIP and checks its root manifest, paths, and CRC.
@@ -53,7 +54,7 @@ python3 Mods/shattered-moon/tools/generate_audio.py
 npm run package:shattered-moon
 ```
 
-The smoke test checks manifest fields, expected registrations, all Lua text keys, asset paths, and PCM headers. `luaparse` checks Lua syntax. Neither check validates Eclipse runtime API compatibility, how art is framed in-game, combat balance, nor reward handling.
+The smoke test checks manifest fields, expected registrations, all Lua text keys, asset paths and sprite crop bounds, and PCM headers. `luaparse` checks Lua syntax. Neither check validates Eclipse runtime API compatibility, how art is framed in-game, combat balance, nor reward handling.
 
 ## Playtest caveats
 

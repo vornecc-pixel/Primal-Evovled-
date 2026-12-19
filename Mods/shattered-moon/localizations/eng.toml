@@ -67,6 +67,8 @@ perk.void_guard.description = "Reduce the first damaging hit you take each round
 # Player setting
 setting.finisher.name = "Eclipse finishers"
 setting.finisher.description = "Use moonlit slow motion and original impact audio on decisive knockouts and clashes."
+setting.skin.name = "Shattered Moon screen skin"
+setting.skin.description = "Use original loading, act-card, versus artwork and menu music throughout the campaign."
 setting.presentation.group = "Presentation"
 
 # Story sequences

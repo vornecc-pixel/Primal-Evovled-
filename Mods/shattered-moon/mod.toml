@@ -1,7 +1,7 @@
 schema = 1
 id = "arena.shattered-moon"
 name = "The Shattered Moon"
-version = "0.3.0"
+version = "0.4.0"
 authors = ["Primal Evolved"]
 entrypoint = "scripts/main.lua"
 cosmetic = false

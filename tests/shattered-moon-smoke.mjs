@@ -11,14 +11,15 @@ const english = await readFile(path.join(modRoot, 'localizations/eng.toml'), 'ut
 
 assert.match(manifest, /^schema\s*=\s*1/m);
 assert.match(manifest, /^id\s*=\s*"arena\.shattered-moon"/m);
-assert.match(manifest, /^version\s*=\s*"0\.3\.0"/m);
+assert.match(manifest, /^version\s*=\s*"0\.4\.0"/m);
 assert.match(manifest, /^entrypoint\s*=\s*"scripts\/main\.lua"/m);
 assert.match(manifest, /^id\s*=\s*"core"/m);
 assert.match(manifest, /^version\s*=\s*">=2\.0 <3\.0"/m);
 for (const feature of [
   'sf2.map.register', 'sf2.world.register', 'sf2.story.before_fight', 'sf2.story.play_sequence',
   'sf2.map.lock', 'sf2.items.register', 'sf2.perks.register', 'sf2.counters.register',
-  'sf2.achievements.register', 'sf2.modes.register', 'sf2.fx.screen', 'sf2.fx.particles',
+  'sf2.achievements.register', 'sf2.modes.register', 'sf2.assets.replace', 'sf2.fx.screen', 'sf2.fx.particles',
+  'core:ui/fullscreen/startLoading_left.img', 'core:ui/fullscreen/act_left.img', 'core:ui/fullscreen/VS_Fon_left.img',
   'sf2.profile.fight(final_fight_id).wins', 'local vault_progression = {}',
   'sf2.counters.add(vault_heart_wins, 1)', 'id = "heart_beneath_the_moon"',
   'if event.fight ~= raid_fight_id then sf2.counters.add(chapter_wins, 1) end',
@@ -51,6 +52,7 @@ for (const [, reference] of source.matchAll(/sf2\.assets\.audio\("([^"]+)"\)/g))
   assert.ok(found, `missing audio asset for ${reference}`);
 }
 
+const pngDimensions = new Map();
 const spriteDescriptors = [
   'assets/sprites/shattered_moon_crest.asset', 'assets/sprites/shattered_moon_map.asset',
   'assets/sprites/ashen_gate_map.asset', 'assets/sprites/glass_observatory_map.asset',
@@ -58,12 +60,27 @@ const spriteDescriptors = [
   'assets/sprites/bellkeeper_portrait.asset', 'assets/sprites/glass_choirmaster_portrait.asset',
   'assets/sprites/moonbreaker_icon.asset', 'assets/sprites/cinder_vow_icon.asset', 'assets/sprites/glasswake_icon.asset',
   'assets/sprites/starless_vault_map.asset', 'assets/sprites/vault_echo_portrait.asset', 'assets/sprites/astral_sever_icon.asset',
+  'assets/sprites/moon_prologue_left.asset', 'assets/sprites/moon_prologue_right.asset',
+  'assets/sprites/moon_acts_left.asset', 'assets/sprites/moon_acts_right.asset',
+  'assets/sprites/moon_versus_left.asset', 'assets/sprites/moon_versus_right.asset',
 ];
 for (const relative of spriteDescriptors) {
   const descriptor = await readFile(path.join(modRoot, relative), 'utf8');
   const texture = descriptor.match(/^texture=(.+)$/m)?.[1];
   assert.ok(texture, `${relative} has no texture path`);
-  await access(path.join(modRoot, 'assets', texture));
+  const texturePath = path.join(modRoot, 'assets', texture);
+  await access(texturePath);
+  if (!pngDimensions.has(texture)) {
+    const header = await readFile(texturePath);
+    pngDimensions.set(texture, { width: header.readUInt32BE(16), height: header.readUInt32BE(20) });
+  }
+  const rect = descriptor.match(/^rect=\[(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\]$/m);
+  if (rect) {
+    const [, x, y, width, height] = rect.map(Number);
+    const dimensions = pngDimensions.get(texture);
+    assert.ok(width > 0 && height > 0 && x + width <= dimensions.width && y + height <= dimensions.height,
+      `${relative} crop is outside ${texture}`);
+  }
   assert.match(descriptor, /^type=sprite$/m);
   assert.match(descriptor, /^filter="(?:point|bilinear|trilinear)"$/m);
   assert.match(descriptor, /^wrap="(?:clamp|repeat|mirror|mirror_once)"$/m);
@@ -85,6 +102,12 @@ for (const file of [
   'assets/sprites/starless_vault_map.asset',
   'assets/sprites/vault_echo_portrait.asset',
   'assets/sprites/astral_sever_icon.asset',
+  'assets/sprites/moon_prologue_left.asset',
+  'assets/sprites/moon_prologue_right.asset',
+  'assets/sprites/moon_acts_left.asset',
+  'assets/sprites/moon_acts_right.asset',
+  'assets/sprites/moon_versus_left.asset',
+  'assets/sprites/moon_versus_right.asset',
   'assets/textures/shattered_moon_crest.png',
   'assets/textures/shattered_moon_map.png',
   'assets/textures/ashen_gate_map.png',
@@ -99,6 +122,9 @@ for (const file of [
   'assets/textures/starless_vault_map.png',
   'assets/textures/vault_echo_portrait.png',
   'assets/textures/astral_sever_icon.png',
+  'assets/textures/moon_prologue_panorama.png',
+  'assets/textures/moon_acts_panorama.png',
+  'assets/textures/moon_versus_panorama.png',
   'assets/audio/shattered_moon_theme.wav',
   'assets/audio/moon_chime.wav',
   'assets/audio/glass_clash.wav',
@@ -115,4 +141,4 @@ for (const file of ['shattered_moon_theme.wav', 'moon_chime.wav', 'glass_clash.w
   assert.equal(data.readUInt16LE(34), 16, `${file} must be 16-bit PCM`);
 }
 
-console.log('PASS Shattered Moon: mod manifest, 12 main encounters, 3 post-game encounters, raid, progression, rewards, localization, art, and PCM audio');
+console.log('PASS Shattered Moon: 15 story fights, raid, rewards, progression, UI reskin refs, crop bounds, localization, and audio');

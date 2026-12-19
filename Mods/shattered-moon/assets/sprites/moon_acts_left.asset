@@ -1,0 +1,7 @@
+type=sprite
+texture=textures/moon_acts_panorama.png
+rect=[0, 0, 688, 768]
+pixels_per_unit=100
+filter="bilinear"
+wrap="clamp"
+mipmaps=false

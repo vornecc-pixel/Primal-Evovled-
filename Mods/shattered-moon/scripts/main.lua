@@ -10,6 +10,12 @@ local glass_art = sf2.assets.sprite("sprites/glass_observatory_map")
 local vault_art = sf2.assets.sprite("sprites/starless_vault_map")
 local vault_echo_portrait = sf2.assets.sprite("sprites/vault_echo_portrait")
 local astral_sever_icon = sf2.assets.sprite("sprites/astral_sever_icon")
+local moon_prologue_left = sf2.assets.sprite("sprites/moon_prologue_left")
+local moon_prologue_right = sf2.assets.sprite("sprites/moon_prologue_right")
+local moon_acts_left = sf2.assets.sprite("sprites/moon_acts_left")
+local moon_acts_right = sf2.assets.sprite("sprites/moon_acts_right")
+local moon_versus_left = sf2.assets.sprite("sprites/moon_versus_left")
+local moon_versus_right = sf2.assets.sprite("sprites/moon_versus_right")
 local regent_portrait = sf2.assets.sprite("sprites/hollow_regent_portrait")
 local warden_portrait = sf2.assets.sprite("sprites/ashen_warden_portrait")
 local bellkeeper_portrait = sf2.assets.sprite("sprites/bellkeeper_portrait")
@@ -448,11 +454,37 @@ local cinematic_finishers = sf2.settings.toggle {
     default = true,
 }
 
+-- Extend the campaign's lunar identity from the start screen through combat.
+-- Players can switch the full reskin off independently of combat finishers.
+local moon_presentation = sf2.settings.toggle {
+    id = "moon_presentation",
+    label = sf2.text.get("setting.skin.name"),
+    description = sf2.text.get("setting.skin.description"),
+    group = sf2.text.get("setting.presentation.group"),
+    default = true,
+}
+
+for _, pair in ipairs({
+    { "core:ui/fullscreen/startLoading_left.img", moon_prologue_left },
+    { "core:ui/fullscreen/startLoading_right.img", moon_prologue_right },
+    { "core:ui/fullscreen/loading_left.img", moon_prologue_left },
+    { "core:ui/fullscreen/loading_right.img", moon_prologue_right },
+    { "core:ui/fullscreen/menu_loading_left.img", moon_prologue_left },
+    { "core:ui/fullscreen/menu_loading_right.img", moon_prologue_right },
+    { "core:ui/fullscreen/act_left.img", moon_acts_left },
+    { "core:ui/fullscreen/act_right.img", moon_acts_right },
+    { "core:ui/fullscreen/VS_Fon_left.img", moon_versus_left },
+    { "core:ui/fullscreen/VS_Fon_right.img", moon_versus_right },
+}) do
+    sf2.assets.replace { target = pair[1], replacement = pair[2], setting = moon_presentation }
+end
+sf2.assets.replace { music = "menu", replacement = moon_theme, setting = moon_presentation }
+
 sf2.fx.screen {
     id = "moonlit_final_blow",
     setting = cinematic_finishers,
     trigger = "final_ko",
-    stages = { moon_arena, ash_arena, glass_arena },
+    stages = { moon_arena, ash_arena, glass_arena, vault_arena },
     saturation = 0.58,
     tint = "#A8B9E8",
     tint_strength = 0.18,
@@ -467,7 +499,7 @@ sf2.fx.screen {
 sf2.fx.particles {
     id = "moon_shards_on_clash",
     setting = cinematic_finishers,
-    stages = { moon_arena, ash_arena, glass_arena },
+    stages = { moon_arena, ash_arena, glass_arena, vault_arena },
     placement = "hit",
     trigger = "clash",
     blend = "additive",
