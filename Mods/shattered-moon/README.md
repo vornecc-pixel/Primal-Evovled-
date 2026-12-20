@@ -1,6 +1,6 @@
 # The Shattered Moon — Eclipse expansion pack
 
-**Version:** 0.5.0 (weapon prototypes)
+**Version:** 0.5.1 (level-1 preview access)
 **Mod ID:** `arena.shattered-moon`
 **Game format:** Eclipse Modding folder/ZIP (`mod.toml`)
 
@@ -8,8 +8,8 @@ An original dark-fantasy expansion in three acts: a silent signal leads from a b
 
 ## Pack contents
 
-- **12 sequential main-story encounters** across three illustrated map pages; victories unlock the next encounter and focus the map on it.
-- **Three post-game Starless Vault encounters** unlock only after the Hollow Regent is defeated; the optional route has its own sequential unlocks and a final reward.
+- **12 main-story encounters** across three illustrated map pages. For preview access, every encounter is visible and unlocked from the first campaign session, even at player level 1; victories still advance counters and focus the map.
+- **Three Starless Vault encounters** are also visible and unlocked immediately in this preview build, rather than gated behind the Hollow Regent, so the full expansion can be inspected without completing earlier fights.
 - **Four original arenas** with generated environments, custom previews, and distinct stage tags.
 - **Five short story sequences:** the opening, two act transitions, the ending, and a post-game vault entrance. Main-act intro scenes are remembered per campaign; the vault scene follows the saved first-clear record.
 - **16 named fighter variants** across rival encounters, bosses, the raid, and the post-game route, using the game's existing fighter templates, silhouettes, and compatible stock moves.
@@ -24,7 +24,7 @@ The mod is additive: it does not patch core moves or replace existing stages. It
 
 ## Install the ZIP in Eclipse
 
-1. Use `releases/The-Shattered-Moon-0.5.0.zip` from the repository.
+1. Use `releases/The-Shattered-Moon-0.5.1.zip` from the repository.
 2. In Eclipse, open **Mods** from the title screen and choose **Install ZIP**.
 3. Select the ZIP and confirm the displayed mod details.
 4. Choose **Apply & Restart**. Start a campaign and open the map; the first act is appended after the existing story pages. The raid appears on the Underworld map.
@@ -58,7 +58,7 @@ The smoke test checks manifest fields, expected registrations, all Lua text keys
 
 ## Planned weapon overhaul (design only)
 
-A full-game weapon-family animation plan now lives at [`../../docs/shattered-moon-weapon-overhaul.md`](../../docs/shattered-moon-weapon-overhaul.md), with a machine-checked family ledger in [`../../docs/shattered-moon-weapon-overhaul.json`](../../docs/shattered-moon-weapon-overhaul.json) and concept art at [`../../docs/shattered-moon-weapon-concepts.md`](../../docs/shattered-moon-weapon-concepts.md). It covers 60 melee families, 15 ranged families, and four original weapon concepts. The 0.5.0 prototypes are now registered and awarded in story fights, but they all reuse the known-compatible ritual-katana model, Katana subtype/moves, and existing perk effects. Their icons show the concept weapons, so the in-fight 3D model will not yet match those silhouettes. They have **no custom `.bytes` animations or bespoke 3D models** and have not been runtime-tested. The roadmap keeps that future work separate and lists the required native clips, model/hit-edge authoring, and in-game validation criteria.
+A full-game weapon-family animation plan now lives at [`../../docs/shattered-moon-weapon-overhaul.md`](../../docs/shattered-moon-weapon-overhaul.md), with a machine-checked family ledger in [`../../docs/shattered-moon-weapon-overhaul.json`](../../docs/shattered-moon-weapon-overhaul.json) and concept art at [`../../docs/shattered-moon-weapon-concepts.md`](../../docs/shattered-moon-weapon-concepts.md). It covers 60 melee families, 15 ranged families, and four original weapon concepts. The 0.5.1 build makes the entire expansion map immediately visible and unlocked from the first campaign session, even for a level-1 player. The four weapon prototypes are registered and awarded in story fights, but they all reuse the known-compatible ritual-katana model, Katana subtype/moves, and existing perk effects. Their icons show the concept weapons, so the in-fight 3D model will not yet match those silhouettes. They have **no custom `.bytes` animations or bespoke 3D models** and have not been runtime-tested. The roadmap keeps that future work separate and lists the required native clips, model/hit-edge authoring, and in-game validation criteria.
 
 ## Playtest caveats
 

@@ -362,12 +362,13 @@ sf2.story.before_fight(vault_battles[1].fights[1], function(request)
     return nil
 end)
 
--- Unlock one encounter at a time. Repeated reveals keep saved lock state.
+-- Preview access: make the full expansion visible and unlocked as soon as a
+-- campaign session starts, including for a level-1 profile.
 sf2.story.on("session", function()
-    for index, battle in ipairs(battles) do
-        sf2.map.reveal { battle = battle, locked = index > 1 }
+    for _, battle in ipairs(battles) do
+        sf2.map.reveal { battle = battle, locked = false }
     end
-    sf2.map.reveal { battle = raid_battle }
+    sf2.map.reveal { battle = raid_battle, locked = false }
 end)
 
 local progression = {}
@@ -399,17 +400,9 @@ local function show_vault_route(next_unlocked)
     end
 end
 
+-- Keep the post-game route visible and unlocked in preview sessions too.
 sf2.story.on("session", function()
-    if sf2.profile.fight(final_fight_id).wins < 1 then return end
-    local next_unlocked = 1
-    for index = 1, #vault_battles - 1 do
-        if sf2.profile.fight(vault_battles[index].fights[1]).wins > 0 then
-            next_unlocked = index + 1
-        else
-            break
-        end
-    end
-    show_vault_route(next_unlocked)
+    show_vault_route(#vault_battles)
 end)
 
 local function on_expansion_win(event)

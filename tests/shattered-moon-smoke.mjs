@@ -11,7 +11,7 @@ const english = await readFile(path.join(modRoot, 'localizations/eng.toml'), 'ut
 
 assert.match(manifest, /^schema\s*=\s*1/m);
 assert.match(manifest, /^id\s*=\s*"arena\.shattered-moon"/m);
-assert.match(manifest, /^version\s*=\s*"0\.5\.0"/m);
+assert.match(manifest, /^version\s*=\s*"0\.5\.1"/m);
 assert.match(manifest, /^entrypoint\s*=\s*"scripts\/main\.lua"/m);
 assert.match(manifest, /^id\s*=\s*"core"/m);
 assert.match(manifest, /^version\s*=\s*">=2\.0 <3\.0"/m);
@@ -20,13 +20,15 @@ for (const feature of [
   'sf2.map.lock', 'sf2.items.register', 'sf2.perks.register', 'sf2.counters.register',
   'sf2.achievements.register', 'sf2.modes.register', 'sf2.assets.replace', 'sf2.fx.screen', 'sf2.fx.particles',
   'core:ui/fullscreen/startLoading_left.img', 'core:ui/fullscreen/act_left.img', 'core:ui/fullscreen/VS_Fon_left.img',
-  'sf2.profile.fight(final_fight_id).wins', 'local vault_progression = {}',
+  'local vault_progression = {}',
   'sf2.counters.add(vault_heart_wins, 1)', 'id = "heart_beneath_the_moon"',
   'if event.fight ~= raid_fight_id then sf2.counters.add(chapter_wins, 1) end',
   'sf2.story.on("raid_fight_end"', 'local lunar_tether = reward_katana(',
   'local bellbreaker = reward_katana(', 'local glasswake_twins = reward_katana(',
-  'local starfall_pike = reward_katana(',
+  'local starfall_pike = reward_katana(', 'show_vault_route(#vault_battles)',
+  'sf2.map.reveal { battle = battle, locked = false }',
 ]) assert.ok(source.includes(feature), `missing feature registration: ${feature}`);
+assert.ok(!source.includes('locked = index > 1'), 'preview mode should not gate later expansion fights');
 for (const weapon of ['lunar_tether', 'bellbreaker', 'glasswake_twins', 'starfall_pike']) {
   assert.ok(source.includes(`items = { { item = ${weapon} }`) || source.includes(`{ item = ${weapon} }`),
     `missing story reward for prototype weapon: ${weapon}`);
