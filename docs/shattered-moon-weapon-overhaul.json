@@ -1,0 +1,368 @@
+{
+  "schema": 1,
+  "status": "design-only-no-animation-clips",
+  "scope": "Every catalogued core melee weapon subtype plus the ranged weapon families; item variants sharing a subtype share that family moveset unless explicitly forked.",
+  "source": "https://dawc17.github.io/ProjectEclipse/catalog/items/",
+  "melee_families": [
+    {
+      "subtype": "Axes",
+      "style": "Split-guard cleaves; broad arcs with a deliberate recovery."
+    },
+    {
+      "subtype": "BattleHammers",
+      "style": "Weight-shifted hammer blows, planted recovery, and a rising finisher."
+    },
+    {
+      "subtype": "Batons",
+      "style": "Compact alternating baton strikes and a fast cross-counter."
+    },
+    {
+      "subtype": "BigSwords",
+      "style": "Two-hand edge-led cuts, heavy turn-throughs, and a committed overhead finisher."
+    },
+    {
+      "subtype": "ButcherKnives",
+      "style": "Short, forceful chops, hook-and-draw follow-ups, and a close-range cleaver finish."
+    },
+    {
+      "subtype": "Claws",
+      "style": "Raking hand changes, low-to-high pounces, and a four-beat rake finisher."
+    },
+    {
+      "subtype": "ChineseSabers",
+      "style": "Circular saber parries, flowing reverse cuts, and a figure-eight finisher."
+    },
+    {
+      "subtype": "CompositeScythe",
+      "style": "Long haft rotations, edge-first sweeps, and a hooked return."
+    },
+    {
+      "subtype": "CompositeSpear",
+      "style": "Extended two-hand thrusts, haft checks, and a retreating tip-line finisher."
+    },
+    {
+      "subtype": "CompositeStaff",
+      "style": "Long-range staff spins, hand slides, and a grounded vaulting strike."
+    },
+    {
+      "subtype": "CompositeSword",
+      "style": "Broad two-hand cuts, guarded transitions, and a delayed edge drop."
+    },
+    {
+      "subtype": "CrescentKnives",
+      "style": "Mirrored crescent draws, paired cross-cuts, and a spinning twin-blade close."
+    },
+    {
+      "subtype": "Cudgel",
+      "style": "Short haft-driven knocks, shoulder turns, and a compact rising blow."
+    },
+    {
+      "subtype": "Daggers",
+      "style": "Alternating close-in thrusts, hand feints, and a fast crossed-dagger finisher."
+    },
+    {
+      "subtype": "DoubleScythe",
+      "style": "Opposed scythe rotations, alternating hooks, and a full-body reaping turn."
+    },
+    {
+      "subtype": "ElectroHammers",
+      "style": "Grounded hammer impacts, recoil-heavy follow-throughs, and a charged-looking (non-engine) wind-up."
+    },
+    {
+      "subtype": "Fans",
+      "style": "Open-close fan beats, slicing wrist turns, and a paired fan flourish."
+    },
+    {
+      "subtype": "FireBatons",
+      "style": "Fluent twin-baton figure-eights and a crossed guard break; flames remain optional VFX, not clip data."
+    },
+    {
+      "subtype": "Fists",
+      "style": "Unarmed lunar-school punches, body slips, and a compact rising palm strike."
+    },
+    {
+      "subtype": "Glaive",
+      "style": "Wide polearm circles, tip-led entries, and a rear-hand powered sweep."
+    },
+    {
+      "subtype": "Glaivebow",
+      "style": "Hybrid bow-staff transitions, braced draw poses, and a close-range bow-limb strike."
+    },
+    {
+      "subtype": "HermitSwords",
+      "style": "Paired straight-sword stance changes, mirrored cuts, and a synchronized crossing finish."
+    },
+    {
+      "subtype": "HunterClaws",
+      "style": "Low stalking entries, alternating claw pulls, and a forward pounce finish."
+    },
+    {
+      "subtype": "Katana",
+      "style": "Sheathed-start draw cuts, disciplined recovery, and a moon-draw signature sequence."
+    },
+    {
+      "subtype": "Katars",
+      "style": "Point-first paired punches, tight guard returns, and a double-extension finish."
+    },
+    {
+      "subtype": "Keris",
+      "style": "Wrist-led angled thrusts, deceptive short draws, and a spiral thrust finish."
+    },
+    {
+      "subtype": "Knives",
+      "style": "Quick alternating knife cuts, reverse-grip transitions, and a paired cross-through."
+    },
+    {
+      "subtype": "Knobsticks",
+      "style": "Short club rotations, close-range checks, and a heavy descending strike."
+    },
+    {
+      "subtype": "Knuckles",
+      "style": "Boxing-range knuckle combinations, shoulder rolls, and a driving body-to-head chain."
+    },
+    {
+      "subtype": "Kusarigama",
+      "style": "Weapon-safe chain arcs, sickle pulls, and a guarded return; chain collision must be tested."
+    },
+    {
+      "subtype": "MagariYari",
+      "style": "Offset spearhead sweeps, diagonal thrusts, and a hooked lateral finish."
+    },
+    {
+      "subtype": "Machete",
+      "style": "Compact chopping diagonals, reverse-edge returns, and a heavy shoulder-led cleave."
+    },
+    {
+      "subtype": "MonkKatars",
+      "style": "Centered paired-katar forms, measured thrust cadence, and a prayer-to-strike finish."
+    },
+    {
+      "subtype": "Naginata",
+      "style": "Long sweeping cuts, high-low transitions, and a two-step thrusting finish."
+    },
+    {
+      "subtype": "NinjaSword",
+      "style": "Low-profile quick draws, short-range reversals, and a disappearing-line lunge pose."
+    },
+    {
+      "subtype": "Nunchaku",
+      "style": "Controlled figure-eight rotations, guard catches, and a close-range rebound strike."
+    },
+    {
+      "subtype": "OneHandedSword",
+      "style": "Balanced one-hand cuts, off-hand guard shapes, and a precise thrust finish."
+    },
+    {
+      "subtype": "PowerFists",
+      "style": "Heavy mechanical-fist wind-ups, planted punches, and a two-arm impact sequence."
+    },
+    {
+      "subtype": "PowerFistsPrometheus",
+      "style": "Distinct alternating piston punches, recoil poses, and a synchronized final drive."
+    },
+    {
+      "subtype": "Rifle",
+      "style": "Shouldered aim/recoil/recovery poses and a melee butt-strike transition; ranged cadence stays separate."
+    },
+    {
+      "subtype": "Sai",
+      "style": "Twin sai traps, short thrusts, and a crossed-prong counter sequence."
+    },
+    {
+      "subtype": "Scythe",
+      "style": "Hooked edge lead-ins, low reaps, and a complete turn-through execution pose."
+    },
+    {
+      "subtype": "ShogunKatana",
+      "style": "Formal two-sword posture, staggered draw timing, and a paired daisho cut."
+    },
+    {
+      "subtype": "ShockerClaws",
+      "style": "Distinct claw-hand feints, alternating slashes, and a sharp dual-arm finish; electricity is separate VFX."
+    },
+    {
+      "subtype": "ShuangGou",
+      "style": "Hook-and-catch transitions, linked weapon silhouettes, and a mirrored crossing finish."
+    },
+    {
+      "subtype": "Sickles",
+      "style": "Short hooked cuts, alternating inward pulls, and a compact twin-sickle turn."
+    },
+    {
+      "subtype": "SilverGlaive",
+      "style": "Upright glaive guard, precise tip changes, and a clean thrust-to-sweep chain."
+    },
+    {
+      "subtype": "Spear",
+      "style": "Linear thrust series, butt-end checks, and a retreating spearpoint finish."
+    },
+    {
+      "subtype": "Staff",
+      "style": "Balanced two-end staff strikes, hand slides, and a grounded spin recovery."
+    },
+    {
+      "subtype": "SteelClaws",
+      "style": "Rigid claw-line slashes, elbow-led returns, and a four-angle close-range string."
+    },
+    {
+      "subtype": "Swords",
+      "style": "Dual short-sword alternation, mirrored guards, and a crossing double cut."
+    },
+    {
+      "subtype": "Tonfa",
+      "style": "Rotating tonfa guards, elbow-close counters, and a paired forward check."
+    },
+    {
+      "subtype": "TonfaGuns",
+      "style": "Tonfa guard-to-aim posing with discrete recoil beats; projectile timing must be validated separately."
+    },
+    {
+      "subtype": "Trident",
+      "style": "Three-prong thrusts, shaft checks, and a lift-and-drive finisher."
+    },
+    {
+      "subtype": "TwoHanded",
+      "style": "Long committed two-hand cuts, shoulder rotation, and a high-cost overhead finish."
+    },
+    {
+      "subtype": "TwoHandedBlunt",
+      "style": "Slow hammering arcs, strong planted impacts, and a broad recovery window."
+    },
+    {
+      "subtype": "Wakidzashi",
+      "style": "Compact paired short-sword draws, quick guard changes, and a close-range X-cut."
+    },
+    {
+      "subtype": "WandererStaff",
+      "style": "Traveling staff footwork, asymmetric spins, and a low-to-high staff vault strike."
+    },
+    {
+      "subtype": "Musket",
+      "style": "Braced stock, aim, recoil, reload-neutral pose, and close stock strike; firing behavior remains core-controlled."
+    },
+    {
+      "subtype": "TitanGiantSword",
+      "style": "Oversized delayed wind-up, full-body edge travel, and a deliberate impact recovery."
+    }
+  ],
+  "ranged_families": [
+    {
+      "subtype": "Blaster",
+      "style": "Distinct throw/aim/recoil and return/recovery set."
+    },
+    {
+      "subtype": "BlasterRed",
+      "style": "Red-blaster-specific aim and recoil; never assume it aliases Blaster timing."
+    },
+    {
+      "subtype": "Chakram",
+      "style": "Disc throw, follow-through, and return-ready recovery."
+    },
+    {
+      "subtype": "CircularSaw",
+      "style": "Low release, follow-through, and safe recovery."
+    },
+    {
+      "subtype": "GlaivebowArrow",
+      "style": "Braced hybrid draw, release, and recovery pose."
+    },
+    {
+      "subtype": "Kunai",
+      "style": "Compact single-hand throw and return to guard."
+    },
+    {
+      "subtype": "KunaiOfWind",
+      "style": "Wind-kunai throw cadence with a distinct arm path."
+    },
+    {
+      "subtype": "Mine",
+      "style": "Set/place pose and recovery, if the native move is animation-addressable."
+    },
+    {
+      "subtype": "Needles",
+      "style": "Rapid precision throw gestures, staged to avoid unreadable overlap."
+    },
+    {
+      "subtype": "RifleBullet",
+      "style": "Rifle aim/recoil/fire cycle; projectile logic stays separate."
+    },
+    {
+      "subtype": "RootPotion",
+      "style": "Underhand toss and return-to-guard."
+    },
+    {
+      "subtype": "SaturnBlaster",
+      "style": "Two-hand blaster aim/recoil, distinct from standard Blaster."
+    },
+    {
+      "subtype": "Shuriken",
+      "style": "Wrist-led throw, recovery, and alternating-hand option."
+    },
+    {
+      "subtype": "Skull",
+      "style": "Overhand skull toss and ritual return pose."
+    },
+    {
+      "subtype": "TitansHarpoon",
+      "style": "Braced harpoon throw, tether-ready follow-through, and pull-safe recovery."
+    }
+  ],
+  "new_weapon_concepts": [
+    {
+      "id": "lunar_tether",
+      "name": "Lunar Tether",
+      "weapon_class": "new Kusarigama-like subtype (final ID TBD after Moveset Lab inventory)",
+      "silhouette": "crescent hook with a short meteor-chain counterweight",
+      "signature_sequence": [
+        "hooked low sweep",
+        "chain catch pose",
+        "reel-in slash",
+        "lunar orbit finisher"
+      ],
+      "animation_requirement": "Native Skeleton-compatible .bytes clips for every inherited/added move; dedicated hit edges must match its imported model.",
+      "icon": "sprites/lunar_tether_icon"
+    },
+    {
+      "id": "bellbreaker",
+      "name": "Bellbreaker",
+      "weapon_class": "new BattleHammers-like subtype (final ID TBD after Moveset Lab inventory)",
+      "silhouette": "paired bronze bell hammers with cracked moonstone cores",
+      "signature_sequence": [
+        "left bell check",
+        "right bell drop",
+        "resonant double strike",
+        "vault-shatter super"
+      ],
+      "animation_requirement": "Native Skeleton-compatible .bytes clips for every move; impact sound/VFX are separate assets.",
+      "icon": "sprites/bellbreaker_icon"
+    },
+    {
+      "id": "glasswake_twins",
+      "name": "Glasswake Twins",
+      "weapon_class": "new Knives-like subtype (final ID TBD after Moveset Lab inventory)",
+      "silhouette": "one long mirrored shard and one short crescent dagger",
+      "signature_sequence": [
+        "crossed guard",
+        "long-short feint",
+        "prism-step cut",
+        "split-reflection finisher"
+      ],
+      "animation_requirement": "Native Skeleton-compatible .bytes clips for every move; asymmetric weapon hit edges need model validation.",
+      "icon": "sprites/glasswake_twins_icon"
+    },
+    {
+      "id": "starfall_pike",
+      "name": "Starfall Pike",
+      "weapon_class": "new Spear-like subtype (final ID TBD after Moveset Lab inventory)",
+      "silhouette": "long black-metal pike with a broken ring behind the spearhead",
+      "signature_sequence": [
+        "measured tip thrust",
+        "shaft check",
+        "falling-star step-through",
+        "ringbreak finisher"
+      ],
+      "animation_requirement": "Native Skeleton-compatible .bytes clips for every move; polearm reach and tip hitboxes need in-game balance tests.",
+      "icon": "sprites/starfall_pike_icon"
+    }
+  ]
+}

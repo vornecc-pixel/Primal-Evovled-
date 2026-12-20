@@ -9,6 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "test:extension": "node tests/extension-smoke.mjs",
     "test:shattered-moon": "node tests/shattered-moon-smoke.mjs",
+    "test:weapon-roadmap": "node tests/weapon-roadmap-smoke.mjs",
     "package:shattered-moon": "python3 Mods/shattered-moon/tools/package_mod.py"
   },
   "dependencies": {

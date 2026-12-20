@@ -11,7 +11,7 @@ const english = await readFile(path.join(modRoot, 'localizations/eng.toml'), 'ut
 
 assert.match(manifest, /^schema\s*=\s*1/m);
 assert.match(manifest, /^id\s*=\s*"arena\.shattered-moon"/m);
-assert.match(manifest, /^version\s*=\s*"0\.4\.0"/m);
+assert.match(manifest, /^version\s*=\s*"0\.5\.0"/m);
 assert.match(manifest, /^entrypoint\s*=\s*"scripts\/main\.lua"/m);
 assert.match(manifest, /^id\s*=\s*"core"/m);
 assert.match(manifest, /^version\s*=\s*">=2\.0 <3\.0"/m);
@@ -23,8 +23,14 @@ for (const feature of [
   'sf2.profile.fight(final_fight_id).wins', 'local vault_progression = {}',
   'sf2.counters.add(vault_heart_wins, 1)', 'id = "heart_beneath_the_moon"',
   'if event.fight ~= raid_fight_id then sf2.counters.add(chapter_wins, 1) end',
-  'sf2.story.on("raid_fight_end"',
+  'sf2.story.on("raid_fight_end"', 'local lunar_tether = reward_katana(',
+  'local bellbreaker = reward_katana(', 'local glasswake_twins = reward_katana(',
+  'local starfall_pike = reward_katana(',
 ]) assert.ok(source.includes(feature), `missing feature registration: ${feature}`);
+for (const weapon of ['lunar_tether', 'bellbreaker', 'glasswake_twins', 'starfall_pike']) {
+  assert.ok(source.includes(`items = { { item = ${weapon} }`) || source.includes(`{ item = ${weapon} }`),
+    `missing story reward for prototype weapon: ${weapon}`);
+}
 
 const encounters = [
   'moon_approach', 'ashen_gate', 'glass_observatory', 'shardbound_duel', 'hollow_regent', 'moonfall_rematch',
@@ -63,6 +69,8 @@ const spriteDescriptors = [
   'assets/sprites/moon_prologue_left.asset', 'assets/sprites/moon_prologue_right.asset',
   'assets/sprites/moon_acts_left.asset', 'assets/sprites/moon_acts_right.asset',
   'assets/sprites/moon_versus_left.asset', 'assets/sprites/moon_versus_right.asset',
+  'assets/sprites/lunar_tether_icon.asset', 'assets/sprites/bellbreaker_icon.asset',
+  'assets/sprites/glasswake_twins_icon.asset', 'assets/sprites/starfall_pike_icon.asset',
 ];
 for (const relative of spriteDescriptors) {
   const descriptor = await readFile(path.join(modRoot, relative), 'utf8');
@@ -125,6 +133,10 @@ for (const file of [
   'assets/textures/moon_prologue_panorama.png',
   'assets/textures/moon_acts_panorama.png',
   'assets/textures/moon_versus_panorama.png',
+  'assets/textures/lunar_tether_icon.png',
+  'assets/textures/bellbreaker_icon.png',
+  'assets/textures/glasswake_twins_icon.png',
+  'assets/textures/starfall_pike_icon.png',
   'assets/audio/shattered_moon_theme.wav',
   'assets/audio/moon_chime.wav',
   'assets/audio/glass_clash.wav',
@@ -141,4 +153,4 @@ for (const file of ['shattered_moon_theme.wav', 'moon_chime.wav', 'glass_clash.w
   assert.equal(data.readUInt16LE(34), 16, `${file} must be 16-bit PCM`);
 }
 
-console.log('PASS Shattered Moon: 15 story fights, raid, rewards, progression, UI reskin refs, crop bounds, localization, and audio');
+console.log('PASS Shattered Moon: 15 story fights, raid, eight weapon rewards, progression, UI reskin refs, crop bounds, localization, and audio');

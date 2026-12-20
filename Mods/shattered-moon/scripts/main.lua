@@ -122,6 +122,14 @@ local cinder_vow = reward_katana("cinder_vow", "item.cinder_vow.name", cinder_vo
 local glasswake = reward_katana("glasswake", "item.glasswake.name", glasswake_icon, prism_focus)
 local astral_sever = reward_katana("astral_sever", "item.astral_sever.name", astral_sever_icon, void_guard)
 
+-- Playable weapon prototypes built only from documented stock content. These
+-- intentionally reuse the ritual-katana model and Katana moves until native
+-- weapon models and custom .bytes clips are available and runtime-tested.
+local lunar_tether = reward_katana("lunar_tether", "item.lunar_tether.name", sf2.assets.sprite("sprites/lunar_tether_icon"), eclipse_rhythm)
+local bellbreaker = reward_katana("bellbreaker", "item.bellbreaker.name", sf2.assets.sprite("sprites/bellbreaker_icon"), ashen_resolve)
+local glasswake_twins = reward_katana("glasswake_twins", "item.glasswake_twins.name", sf2.assets.sprite("sprites/glasswake_twins_icon"), prism_focus)
+local starfall_pike = reward_katana("starfall_pike", "item.starfall_pike.name", sf2.assets.sprite("sprites/starfall_pike_icon"), void_guard)
+
 local function rival(id, name_key, tactic, health_bars, avatar)
     local definition = {
         id = id,
@@ -205,7 +213,7 @@ local battles = {
             { kind = "no_button", name = "Magic", target = "player" },
         } } }, reward = { coins = 340, experience = 600 } }),
     create_battle("shardbound_duel", "battle.twin.name", "battle.twin.description", moon_page, moon_arena, moon_art, 180, 100, duelist, 21,
-        { type = "bosses", rules = { { kind = "hot_ground", frames = 90, target = "player", nodes = { { name = "root", axis = "X", min = -160, max = 160 } } } }, reward = { coins = 480, experience = 800 } }),
+        { type = "bosses", rules = { { kind = "hot_ground", frames = 90, target = "player", nodes = { { name = "root", axis = "X", min = -160, max = 160 } } } }, reward = { coins = 480, experience = 800, items = { { item = lunar_tether } } } }),
     create_battle("hollow_regent", "battle.regent.name", "battle.regent.description", moon_page, moon_arena, moon_art, 430, -110, regent, 27,
         { type = "final", round_time = 300, opponent_health_bars = 8, opponent_visible_bars = 4, avatar = regent_portrait,
           rules = { { kind = "regeneration", rate = 0.0005, frames_after_hit = 180, target = "opponent" } }, reward = { coins = 800, experience = 1400 } }),
@@ -221,7 +229,7 @@ local battles = {
     create_battle("last_bellkeeper", "battle.bellkeeper.name", "battle.bellkeeper.description", ash_page, ash_arena, ash_art, 300, -40, bellkeeper, 38,
         { type = "bosses", round_time = 180, opponent_health_bars = 7, opponent_visible_bars = 4,
           rules = { { kind = "hot_ground", frames = 100, target = "player", nodes = { { name = "root", axis = "X", min = -150, max = 150 } } } },
-          reward = { coins = 1300, experience = 2200, items = { { item = cinder_vow } } } }),
+          reward = { coins = 1300, experience = 2200, items = { { item = cinder_vow }, { item = bellbreaker } } } }),
 
     -- Act III: The Glass Choir
     create_battle("pale_lens", "battle.lenskeeper.name", "battle.lenskeeper.description", glass_page, glass_arena, glass_art, -420, 100, lenskeeper, 40,
@@ -231,7 +239,7 @@ local battles = {
           rules = { { kind = "random", refresh = "each_round", no_doubles = true, rules = {
               { kind = "no_button", name = "Magic", target = "player" },
               { kind = "no_button", name = "Ranged", target = "player" },
-          } } }, reward = { coins = 1500, experience = 2500, items = { { item = glasswake } } } }),
+          } } }, reward = { coins = 1500, experience = 2500, items = { { item = glasswake }, { item = glasswake_twins } } } }),
     create_battle("regent_unbound", "battle.unbound.name", "battle.unbound.description", glass_page, glass_arena, glass_art, 330, 120, regent_unbound, 50,
         { type = "final", round_time = 300, opponent_health_bars = 12, opponent_visible_bars = 6, health_marks = { 4, 8 }, avatar = regent_portrait,
           rules = { { kind = "regeneration", rate = 0.00035, frames_after_hit = 180, target = "opponent" } },
@@ -252,7 +260,7 @@ local vault_battles = {
     create_battle("starless_heart", "battle.starless_heart.name", "battle.starless_heart.description", vault_page, vault_arena, vault_art, 330, -80, astral_echo, 52,
         { type = "final", round_time = 300, opponent_health_bars = 14, opponent_visible_bars = 7, health_marks = { 5, 10 }, avatar = vault_echo_portrait,
           rules = { { kind = "regeneration", rate = 0.0003, frames_after_hit = 220, target = "opponent" } },
-          reward = { coins = 3200, experience = 5000, items = { { item = astral_sever } } } }),
+          reward = { coins = 3200, experience = 5000, items = { { item = astral_sever }, { item = starfall_pike } } } }),
 }
 local vault_battle_ids = { "vault_threshold", "vault_silence", "starless_heart" }
 
