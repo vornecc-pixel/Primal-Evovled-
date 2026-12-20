@@ -11,7 +11,7 @@ const english = await readFile(path.join(modRoot, 'localizations/eng.toml'), 'ut
 
 assert.match(manifest, /^schema\s*=\s*1/m);
 assert.match(manifest, /^id\s*=\s*"arena\.shattered-moon"/m);
-assert.match(manifest, /^version\s*=\s*"0\.5\.1"/m);
+assert.match(manifest, /^version\s*=\s*"0\.5\.2"/m);
 assert.match(manifest, /^entrypoint\s*=\s*"scripts\/main\.lua"/m);
 assert.match(manifest, /^id\s*=\s*"core"/m);
 assert.match(manifest, /^version\s*=\s*">=2\.0 <3\.0"/m);
@@ -33,6 +33,19 @@ for (const weapon of ['lunar_tether', 'bellbreaker', 'glasswake_twins', 'starfal
   assert.ok(source.includes(`items = { { item = ${weapon} }`) || source.includes(`{ item = ${weapon} }`),
     `missing story reward for prototype weapon: ${weapon}`);
 }
+
+const shopTiers = {
+  moonbreaker: [1, 1200], lunar_tether: [6, 1800], cinder_vow: [10, 2500], bellbreaker: [16, 3600],
+  glasswake: [20, 4700], glasswake_twins: [24, 5800], astral_sever: [28, 7400], starfall_pike: [32, 9200],
+};
+for (const [id, [level, coins]] of Object.entries(shopTiers)) {
+  assert.match(source, new RegExp(`reward_katana\\("${id}"[^\\n]*, ${level}, ${coins}\\)`),
+    `${id} is missing its expected shop level/coin price`);
+}
+const armorDefinition = source.slice(source.indexOf('local moonwarden_plate ='), source.indexOf('local starless_helm ='));
+const helmDefinition = source.slice(source.indexOf('local starless_helm ='), source.indexOf('local function rival'));
+assert.ok(armorDefinition.includes('category = "armor"') && armorDefinition.includes('shop = { level = 2, price = { coins = 2200 } }'));
+assert.ok(helmDefinition.includes('category = "helm"') && helmDefinition.includes('shop = { level = 8, price = { coins = 3400 } }'));
 
 const encounters = [
   'moon_approach', 'ashen_gate', 'glass_observatory', 'shardbound_duel', 'hollow_regent', 'moonfall_rematch',
@@ -73,6 +86,7 @@ const spriteDescriptors = [
   'assets/sprites/moon_versus_left.asset', 'assets/sprites/moon_versus_right.asset',
   'assets/sprites/lunar_tether_icon.asset', 'assets/sprites/bellbreaker_icon.asset',
   'assets/sprites/glasswake_twins_icon.asset', 'assets/sprites/starfall_pike_icon.asset',
+  'assets/sprites/moonwarden_armor_icon.asset', 'assets/sprites/starless_helm_icon.asset',
 ];
 for (const relative of spriteDescriptors) {
   const descriptor = await readFile(path.join(modRoot, relative), 'utf8');
@@ -139,6 +153,8 @@ for (const file of [
   'assets/textures/bellbreaker_icon.png',
   'assets/textures/glasswake_twins_icon.png',
   'assets/textures/starfall_pike_icon.png',
+  'assets/textures/moonwarden_armor_icon.png',
+  'assets/textures/starless_helm_icon.png',
   'assets/audio/shattered_moon_theme.wav',
   'assets/audio/moon_chime.wav',
   'assets/audio/glass_clash.wav',
@@ -155,4 +171,4 @@ for (const file of ['shattered_moon_theme.wav', 'moon_chime.wav', 'glass_clash.w
   assert.equal(data.readUInt16LE(34), 16, `${file} must be 16-bit PCM`);
 }
 
-console.log('PASS Shattered Moon: 15 story fights, raid, eight weapon rewards, progression, UI reskin refs, crop bounds, localization, and audio');
+console.log('PASS Shattered Moon: 15 story fights, eight weapon shop listings, armor/helm shop gear, progression, assets, localization, and audio');

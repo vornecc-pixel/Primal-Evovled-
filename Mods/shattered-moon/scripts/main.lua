@@ -23,6 +23,8 @@ local choirmaster_portrait = sf2.assets.sprite("sprites/glass_choirmaster_portra
 local moonbreaker_icon = sf2.assets.sprite("sprites/moonbreaker_icon")
 local cinder_vow_icon = sf2.assets.sprite("sprites/cinder_vow_icon")
 local glasswake_icon = sf2.assets.sprite("sprites/glasswake_icon")
+local moonwarden_armor_icon = sf2.assets.sprite("sprites/moonwarden_armor_icon")
+local starless_helm_icon = sf2.assets.sprite("sprites/starless_helm_icon")
 local moon_theme = sf2.assets.audio("audio/shattered_moon_theme")
 local moon_chime = sf2.assets.audio("audio/moon_chime")
 local glass_clash = sf2.assets.audio("audio/glass_clash")
@@ -55,8 +57,8 @@ local ash_arena = stage("ashen_causeway", ash_art, "#201611", { "night", "fire",
 local glass_arena = stage("prism_hall", glass_art, "#11172A", { "night", "otherworld" })
 local vault_arena = stage("starless_vault_arena", vault_art, "#090812", { "night", "dark", "otherworld" })
 
--- Each ability is attached only to its own reward weapon; none globally changes
--- the game's existing perk balance.
+-- Each ability is attached only to its own expansion gear item; none globally
+-- changes the game's existing perk balance.
 local eclipse_rhythm = sf2.perks.register {
     id = "eclipse_rhythm",
     display_name = sf2.text.get("perk.moon_rhythm.name"),
@@ -105,7 +107,7 @@ local void_guard = sf2.perks.register {
     },
 }
 
-local function reward_katana(id, name_key, icon, perk)
+local function reward_katana(id, name_key, icon, perk, shop_level, coin_price)
     return sf2.items.register {
         category = "weapon",
         id = id,
@@ -114,21 +116,41 @@ local function reward_katana(id, name_key, icon, perk)
         model = katana_model,
         subtype = "Katana",
         perk = perk,
+        shop = { level = shop_level, price = { coins = coin_price } },
     }
 end
 
-local moonbreaker = reward_katana("moonbreaker", "item.moonblade.name", moonbreaker_icon, eclipse_rhythm)
-local cinder_vow = reward_katana("cinder_vow", "item.cinder_vow.name", cinder_vow_icon, ashen_resolve)
-local glasswake = reward_katana("glasswake", "item.glasswake.name", glasswake_icon, prism_focus)
-local astral_sever = reward_katana("astral_sever", "item.astral_sever.name", astral_sever_icon, void_guard)
+-- Previously reward-only prototypes are now also offered in the weapon shop.
+local moonbreaker = reward_katana("moonbreaker", "item.moonblade.name", moonbreaker_icon, eclipse_rhythm, 1, 1200)
+local lunar_tether = reward_katana("lunar_tether", "item.lunar_tether.name", sf2.assets.sprite("sprites/lunar_tether_icon"), eclipse_rhythm, 6, 1800)
+local cinder_vow = reward_katana("cinder_vow", "item.cinder_vow.name", cinder_vow_icon, ashen_resolve, 10, 2500)
+local bellbreaker = reward_katana("bellbreaker", "item.bellbreaker.name", sf2.assets.sprite("sprites/bellbreaker_icon"), ashen_resolve, 16, 3600)
+local glasswake = reward_katana("glasswake", "item.glasswake.name", glasswake_icon, prism_focus, 20, 4700)
+local glasswake_twins = reward_katana("glasswake_twins", "item.glasswake_twins.name", sf2.assets.sprite("sprites/glasswake_twins_icon"), prism_focus, 24, 5800)
+local astral_sever = reward_katana("astral_sever", "item.astral_sever.name", astral_sever_icon, void_guard, 28, 7400)
+local starfall_pike = reward_katana("starfall_pike", "item.starfall_pike.name", sf2.assets.sprite("sprites/starfall_pike_icon"), void_guard, 32, 9200)
 
--- Playable weapon prototypes built only from documented stock content. These
--- intentionally reuse the ritual-katana model and Katana moves until native
--- weapon models and custom .bytes clips are available and runtime-tested.
-local lunar_tether = reward_katana("lunar_tether", "item.lunar_tether.name", sf2.assets.sprite("sprites/lunar_tether_icon"), eclipse_rhythm)
-local bellbreaker = reward_katana("bellbreaker", "item.bellbreaker.name", sf2.assets.sprite("sprites/bellbreaker_icon"), ashen_resolve)
-local glasswake_twins = reward_katana("glasswake_twins", "item.glasswake_twins.name", sf2.assets.sprite("sprites/glasswake_twins_icon"), prism_focus)
-local starfall_pike = reward_katana("starfall_pike", "item.starfall_pike.name", sf2.assets.sprite("sprites/starfall_pike_icon"), void_guard)
+-- New gear uses original shop icons and compatible stock gear models; bespoke
+-- 3D armor and helmet meshes are not part of this release.
+local moonwarden_plate = sf2.items.register {
+    category = "armor",
+    id = "moonwarden_plate",
+    display_name = sf2.text.get("item.moonwarden_plate.name"),
+    icon = moonwarden_armor_icon,
+    model = sf2.assets.model("core:gamedata/models/mdl_armor_mantle_of_night"),
+    perk = ashen_resolve,
+    shop = { level = 2, price = { coins = 2200 } },
+}
+
+local starless_helm = sf2.items.register {
+    category = "helm",
+    id = "starless_helm",
+    display_name = sf2.text.get("item.starless_helm.name"),
+    icon = starless_helm_icon,
+    model = sf2.assets.model("core:gamedata/models/mdl_helm_moon_crown"),
+    perk = eclipse_rhythm,
+    shop = { level = 8, price = { coins = 3400 } },
+}
 
 local function rival(id, name_key, tactic, health_bars, avatar)
     local definition = {
